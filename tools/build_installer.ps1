@@ -1,7 +1,7 @@
 # Build ZSearch Studio Windows installer (Inno Setup 7, per-user install, no admin required).
 # 用法：pwsh -File tools\build_installer.ps1 -Version 1.4.0 -LlamaDir <llama.cpp目录> -PythonZip <python-embed.zip> [-Iscc <ISCC.exe>]
 param(
-    [string]$Version = "1.4.0",
+    [string]$Version = "1.5.0",
     [string]$LlamaDir = "",
     [string]$VulkanDir = "",
     [string]$PythonZip = "",

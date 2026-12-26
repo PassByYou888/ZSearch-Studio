@@ -1,18 +1,25 @@
-# ZSearch Studio 1.4.0
+# ZSearch Studio 1.5.0
 > 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + Ember & Slate 双主题 + 首次启动自选本地模型配置并自动下载 + 14 个自研搜索插件 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图 + 与 Z-AgentChat 双向对话联动，MIT 许可证。**
+**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + Ember & Slate 双主题 + 首次启动自选本地模型配置并自动下载 + 14 个自研搜索插件 + 默认接入本机 zWiki-LF 知识库 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图 + 与 Z-AgentChat 双向对话联动，MIT 许可证。**
 
 ![ZSearch Studio 主视觉](assets/branding/zsearch-studio-hero-1600x900.png)
 
 ## 这个仓库有什么用
 
-## 1.4 更新重点
+## 1.5 更新重点
+
+- **本机 zWiki-LF 默认知识源**：每次搜索前自动探测 `http://127.0.0.1:8790/api/health`（可用环境变量 `ZWIKI_URL` 或配置 `wiki_url` 覆盖，`wiki_enabled: false` 可关闭）。Wiki 在线时先检索 `/api/search`（FTS5 trigram + 自然语言多词覆盖过滤），把命中的 Wiki 页面以「本地 Wiki 文档」类型注入召回队列，再补充公共搜索引擎；离线时不影响原有搜索。
+- **Wiki 结果走完整闭环**：Wiki 命中同样经过 RRF 排序、正文抓取与规则/AI 反馈过滤，并在评分中享有本地知识源优先加权；日志与 `engines` 明细会显示「本地 Wiki：N 条 · Xms」。
+- **与 zWiki-LF 0.8.0 协同**：Wiki 的文档转换中心可把 Word / PDF / PPT / Excel / HTML 等文档批量转为 Markdown 页面，ZSearch 随即可以检索这些页面。
+- **版本与安装包**：`ZSearchStudio-Setup-1.5.0.exe` 为 Windows x64 独立安装程序；对外 Release 只发布安装程序，不提供便携压缩包。
+
+### 1.4 已交付能力
 
 - **首启向导重做（Ember & Slate）**：启动器不再自动静默下载两款模型，而是先让用户选择「标准模式（文本 + 视觉，约 7 GB）」「仅文本模式（约 4 GB）」或「纯规则模式（零下载、立即进入）」，再自动部署内置 Z-AgentHub 运行时、按选择下载模型、拉起本地推理并打开主界面。纯规则模式把配置直接写为 `provider: "off"`，随时可在设置中切换为本地模型。
 - **安装器与 Z-AgentChat 统一**：改为与 Z-AgentChat 同风格的 Inno Setup 7 现代向导（当前用户安装、无需管理员、品牌图标、开始菜单 / 桌面快捷方式 / 使用手册入口 / 标准卸载项），不再使用 7z SFX 自解压脚本。
 - **保持独立工程**：ZSearch Studio 独立运行，不依赖 Z-AgentChat；同时保持「对话联动」按钮与 `--prefill` 双向衔接，Z-AgentChat 3.2 也会自动发现独立安装的 ZSearch Studio。
-- **版本与安装包**：`ZSearchStudio-Setup-1.4.0.exe` 为 Windows x64 独立安装程序；对外 Release 只发布安装程序，不提供便携压缩包。
+- **版本与安装包**：`ZSearchStudio-Setup-1.5.0.exe` 为 Windows x64 独立安装程序；对外 Release 只发布安装程序，不提供便携压缩包。
 
 ### 1.3 已交付能力
 
@@ -55,7 +62,7 @@ src/zsearch.lpi       主程序工程；launcher/zsearch.launcher.lpi 启动器�
 
 ### 安装程序
 
-1. 从 Release 下载 `ZSearchStudio-Setup-1.4.0.exe` 并运行，按 Inno Setup 向导完成安装（默认当前用户目录 `%LOCALAPPDATA%\Programs\ZSearch Studio`，无需管理员权限）。
+1. 从 Release 下载 `ZSearchStudio-Setup-1.5.0.exe` 并运行，按 Inno Setup 向导完成安装（默认当前用户目录 `%LOCALAPPDATA%\Programs\ZSearch Studio`，无需管理员权限）。
 2. 双击开始菜单或桌面的 **ZSearch Studio** 打开启动向导：选择「标准模式（文本 + 视觉）」「仅文本模式」或「纯规则模式」，点击「开始并进入 ZSearch」。
 3. 程序按所选配置自动部署内置 Z-AgentHub 运行时、检查/下载对应模型（支持断点续传）、启动本地推理服务并写入 `app\zsearch.config.json`，就绪后自动打开主界面；之后启动会直接复用已下载模型。首次下载需要网络，完成后推理可离线进行（搜索引擎与网页抓取本身仍需联网）。
 
@@ -107,7 +114,7 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 
 ## 项目状态与边界
 
-- 已验证（1.4.0）：`ZSearchStudio-Setup-1.4.0.exe`（Inno Setup 7，Windows x64）静默试装成功，卸载注册表 `DisplayName=ZSearch Studio`、`DisplayVersion=1.4.0`、`DisplayIcon` 指向品牌图标；已安装副本 `--selftest`、`--smoke` 均退出码 0；纯规则 profile 引导实测写入 `provider: "off"` 并跳过模型下载；首启向导 Ember & Slate 界面截图验收。1.2.0 的离线自检 48/48、冒烟 33/33 与真实本地模型 Agent / AI 找图实跑记录继续适用；Windows x64 上 Lazarus 4.8 / FPC 3.2.2 全量编译主程序与启动器；1.1 的本地视觉模型 AI 找图实跑记录（识图约 3 秒、整链约 13 秒）仍然适用。
+- 已验证（1.4.0）：`ZSearchStudio-Setup-1.5.0.exe`（Inno Setup 7，Windows x64）静默试装成功，卸载注册表 `DisplayName=ZSearch Studio`、`DisplayVersion=1.4.0`、`DisplayIcon` 指向品牌图标；已安装副本 `--selftest`、`--smoke` 均退出码 0；纯规则 profile 引导实测写入 `provider: "off"` 并跳过模型下载；首启向导 Ember & Slate 界面截图验收。1.2.0 的离线自检 48/48、冒烟 33/33 与真实本地模型 Agent / AI 找图实跑记录继续适用；Windows x64 上 Lazarus 4.8 / FPC 3.2.2 全量编译主程序与启动器；1.1 的本地视觉模型 AI 找图实跑记录（识图约 3 秒、整链约 13 秒）仍然适用。
 - 跨平台：桌面端按 Lazarus/FPC 编写，当前只实测 Windows x64；Linux/macOS 未实测。
 - 百度网页与部分磁力镜像受网络与安全验证影响可能不可用；单个引擎失败只记录在日志，不影响其它引擎。
 - 本地模型回答质量取决于所选模型与显存/内存；GPU 加速需自备支持 Vulkan/CUDA 的 llama.cpp 构建，安装程序默认附带 CPU 版本。
