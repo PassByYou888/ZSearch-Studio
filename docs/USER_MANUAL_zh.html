@@ -86,7 +86,7 @@
     <div class="chip">11 类结果形态</div>
   </div>
   <img class="shot" src="../assets/branding/zsearch-studio-hero-1600x900.png" alt="ZSearch Studio hero">
-  <div class="ver"><b>版本 1.2.1</b> · Windows x64 · MIT 开源 · zpascal.net</div>
+  <div class="ver"><b>版本 1.3.0</b> · Windows x64 · MIT 开源 · zpascal.net</div>
 </div>
 
 <!-- TOC + OVERVIEW -->
@@ -130,7 +130,7 @@
 <h2>02 安装、首次启动与快捷方式</h2>
 <h3>2.1 运行安装程序</h3>
 <div class="steps">
-  <div class="step"><b>下载安装包：</b>从 GitHub Releases、Gitee 或 zpascal.net 项目页下载 <code>ZSearchStudio-Setup-1.2.1.exe</code>。</div>
+  <div class="step"><b>下载安装包：</b>从 GitHub Releases、Gitee 或 zpascal.net 项目页下载 <code>ZSearchStudio-Setup-1.3.0.exe</code>。</div>
   <div class="step"><b>双击安装：</b>安装程序为当前用户安装，无需管理员权限；默认目录为 <code>%LOCALAPPDATA%\Programs\ZSearch Studio</code>，也可通过环境变量 <code>ZSEARCH_INSTALL_DIR</code> 指定目录。</div>
   <div class="step"><b>认识安装后的图标与入口：</b>桌面和开始菜单的「ZSearch Studio」、开始菜单的「ZSearch Studio 使用手册」以及「卸载 ZSearch Studio」都使用统一的青绿色放大镜 + AI 星芒品牌图标；在 Windows「应用和功能」中也会显示同一图标与版本号。</div>
   <div class="step"><b>首次启动自动部署：</b>点击「ZSearch Studio」后由启动器负责部署内置 Z-AgentHub 运行环境、检查或下载本地文本模型（约 4.0 GB）与视觉模型（约 2.5 GB + 0.8 GB 投影文件，支持断点续传）、启动本地推理服务并写入配置。</div>
@@ -146,7 +146,7 @@
 <pre style="background:#0b1b19;color:#d8f3ec;padding:4mm 5mm;border-radius:2.5mm;font-size:8.8pt;line-height:1.55;white-space:pre-wrap">lazbuild --build-all src\zsearch.lpi
 lazbuild --build-all launcher\zsearch.launcher.lpi
 powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
-  -Version 1.2.1 -PythonZip &lt;python-embed.zip&gt; -LlamaDir &lt;llama-cpu-dir&gt; -Rcedit &lt;rcedit-x64.exe&gt;</pre>
+  -Version 1.3.0 -PythonZip &lt;python-embed.zip&gt; -LlamaDir &lt;llama-cpu-dir&gt; -Rcedit &lt;rcedit-x64.exe&gt;</pre>
 <p>编译前先运行 <code>powershell -File tools\build_resources.ps1</code>，会从 <code>assets\branding\zsearch-studio.ico</code> 生成嵌入可执行文件的图标与版本资源，可执行文件本身即带品牌图标。</p>
 
 <!-- UI TOUR -->
@@ -175,6 +175,8 @@ powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
   <div><img class="shot-half" src="images/zsearch-agent-detail.jpg" alt="结果详情"><div class="cap">图 5　结果详情：内容类型、查看建议与链接</div></div>
   <div><img class="shot-half" src="images/zsearch-studio-log.jpg" alt="运行日志"><div class="cap">图 6　运行日志：Agent 规划与抓取过程</div></div>
 </div>
+
+<div class="callout amber"><b>对话联动（1.3）：</b>顶栏「对话联动」按钮会把当前输入以 <code>--prefill</code> 带入 Z-AgentChat；Z-AgentChat 顶栏的「联网·自动 / 总是 / 关闭」胶囊控制是否调用本机 <code>zsearch.exe --cli</code> 执行多引擎检索、抓取和过滤，回答卡片显示「已联网搜索 · N 条来源」徽标与编号引用，点击徽标可反向打开 ZSearch Studio 继续深挖。</div>
 
 <!-- QUICK START -->
 <h2 style="margin-top:9mm">04 快速上手：五种典型用法</h2>
@@ -352,7 +354,7 @@ zsearch.exe --cli --query="开源 AI 搜索工具" --provider=local --out=result
 zsearch.exe --cli --query="2024 科幻电影 4K 磁力" --site=example.org --out=result.json
 zsearch.exe --auto-image=photo.jpg --shot=find.bmp --tab=detail</pre>
 <ul>
-  <li><code>--selftest</code>：运行离线自检（1.2.1 为 48 项，覆盖 HTML 清洗、BM25、意图识别、Agent 规划、形态分类、反馈过滤等）。</li>
+  <li><code>--selftest</code>：运行离线自检（1.3.0 为 48 项，覆盖 HTML 清洗、BM25、意图识别、Agent 规划、形态分类、反馈过滤等）。</li>
   <li><code>--smoke</code>：界面冒烟测试并输出截图（33 项）。</li>
   <li><code>--cli</code>：无界面运行一次搜索并输出 JSON；默认 Agent 模式，<code>--manual</code> 切回手动模式。</li>
   <li><code>core\search_cli.py</code>：Python 搜索内核与 11 个文本插件命令行，适合二次开发。</li>
@@ -361,14 +363,14 @@ zsearch.exe --auto-image=photo.jpg --shot=find.bmp --tab=detail</pre>
 <h3>11.2 版本与获取更新</h3>
 <table>
   <tr><th>项目</th><th>信息</th></tr>
-  <tr><td>版本</td><td>1.2.1（品牌图标、安装器品牌化、使用手册与宣传物料）</td></tr>
+  <tr><td>版本</td><td>1.3.0（品牌图标、安装器品牌化、使用手册与宣传物料）</td></tr>
   <tr><td>开源仓库</td><td>github.com/PassByYou888/ZSearch-Studio · gitee.com/passbyyou888/ZSearch-Studio</td></tr>
   <tr><td>项目主页</td><td>zpascal.net/project.html?id=zsearch-studio</td></tr>
   <tr><td>许可证</td><td>MIT License</td></tr>
   <tr><td>运行环境</td><td>Windows x64；Lazarus 4.8 / FPC 3.2.2 原生 LCL 界面；内置嵌入式 Python 3.12 与 llama.cpp 运行时</td></tr>
 </table>
 
-<div class="footer-note">ZSearch Studio 使用手册 · 版本 1.2.1 · 2026-12-26 · 为自由而搜，AI 时代的个人深度搜索台。</div>
+<div class="footer-note">ZSearch Studio 使用手册 · 版本 1.3.0 · 2026-12-27 · 为自由而搜，AI 时代的个人深度搜索台。</div>
 
 </body>
 </html>

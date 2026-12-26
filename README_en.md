@@ -1,11 +1,17 @@
-# ZSearch Studio 1.2.1
+# ZSearch Studio 1.3.0
 > Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI, 14 self-built search plugins, an Agent that autonomously plans sources and queries, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
+**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI with Ember & Slate themes, 14 self-built search plugins, an Agent that autonomously plans sources and queries, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
 
 ## What this repository is for
 
-- **Brand icon and bundled manual (1.2.1)**: code-drawn standalone icon set (multi-size `.ico` 16–256 + 512 PNG) embedded into the main and launcher executables at compile time; Start Menu, Desktop, uninstall entry and Apps & Features all show the brand icon; the installer bundles `docs\USER_MANUAL_zh.pdf`, promo images in `assets\branding\`, and a Start Menu manual shortcut.
+## Highlights in 1.3
+
+- **Two-way integration with Z-AgentChat**: the top bar adds a "对话联动" button that opens Z-AgentChat with the current query as `--prefill`. Z-AgentChat 3.1's "联网·自动 / 总是 / 关闭" chip decides whether a message needs the web; when it does, it calls this app's local CLI, engine pool, crawler and feedback filter, then injects numbered sources and a "已联网搜索 · N 条来源" badge back into the answer. Clicking the badge reopens ZSearch Studio with the query.
+- **Unified Ember & Slate light/dark themes**: ZSearch Studio and Z-AgentChat now share the ember-orange palette on warm paper / warm black surfaces, with the main window, result cards, detail pane and settings form redrawn as `.lfm + .pas` pairs.
+- **Installer-only release**: `ZSearchStudio-Setup-1.3.0.exe` is still a Windows x64 7z SFX installer with the bundled Z-AgentHub runtime and local model bootstrap. Public Releases publish the installer only, with no portable archive.
+
+- **Brand icon and bundled manual (1.3.0)**: code-drawn standalone icon set (multi-size `.ico` 16–256 + 512 PNG) embedded into the main and launcher executables at compile time; Start Menu, Desktop, uninstall entry and Apps & Features all show the brand icon; the installer bundles `docs\USER_MANUAL_zh.pdf`, promo images in `assets\branding\`, and a Start Menu manual shortcut.
 - **Agent auto search (1.2 headline)**: type what you want and leave "Agent 自动规划" checked; a local or DeepSeek model acts as the Agent — it detects the intent and expected result types, picks which plugins to query, writes the query variants, reviews coverage after round one, runs supplementary retrieval when needed, fetches pages, filters, and composes a cited answer.
 - **Diverse result shapes**: every result is classified as document, file, plain text, URL, list, image, video, magnet, code, paper or web page (11 types). Cards and detail show a content-type badge and a viewing hint; the toolbar filter can narrow by type; the answer is organized appropriately (named list with links, checklist, conclusion), keeping `[n]` citations.
 - **Deep retrieval that takes another route when the first attempt fails**: the desktop app bundles 14 self-built plugins — Bing, 360, Quark, Baidu, DuckDuckGo (optional), GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents, magnet meta, Baidu Images, Bing Images and Baidu Shitu (reverse image search). It supports site-scoped deep search, query rewriting and multiple variants.
@@ -41,7 +47,7 @@ src/zsearch.lpi       Main project; launcher/zsearch.launcher.lpi is the launche
 
 ### Installer
 
-1. Download `ZSearchStudio-Setup-1.2.1.exe` from Releases and run it (installs per user by default).
+1. Download `ZSearchStudio-Setup-1.3.0.exe` from Releases and run it (installs per user by default).
 2. Launch **ZSearch Studio** from Start Menu or Desktop: the launcher deploys the bundled Z-AgentHub, checks/downloads the local text model (~4.0 GB) and vision model (~2.5 GB + 0.8 GB projector, resumable), starts local inference and writes config.
 3. The main window opens when ready. Type a request to search, or click **AI 找图** and choose an image. First launch needs network; afterwards local inference is offline-capable (search engines and page fetching still need network).
 
@@ -56,7 +62,7 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 ```powershell
 # Build Windows installer (needs 7-Zip, embedded Python zip and a llama.cpp Windows directory)
 powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
-  -Version 1.2.1 `
+  -Version 1.3.0 `
   -PythonZip tools\.cache\python-3.12.9-embed-amd64.zip `
   -LlamaDir tools\.cache\llama-cpu `
   -SfxModule tools\cache\7zS.sfx
@@ -92,7 +98,7 @@ The desktop executable also accepts headless flags: `--cli --query="..." --provi
 
 ## Status & boundaries
 
-- Verified 1.2.1 on Windows x64: compile-time icon/version resources, installer SFX icon, shortcut icons and registry `DisplayIcon`, bundled PDF manual and promo assets; the 1.2.0 records below still apply (48/48 selftest, 33/33 smoke, live local-model Agent and AI image search). Originally verified 1.2.0 on Windows x64 with Lazarus 4.8 / FPC 3.2.2: full build, `--selftest` 48/48 PASS, `--smoke` 33/33 PASS; live local-model Agent search (`qwen3-4b-instruct-2507`) planned GitHub/Stack Overflow/Baidu/360 sources, reviewed missing document coverage, ran a supplementary step and returned code/document/web items with a cited answer; live UI Agent run for a 2024 sci-fi 4K magnet request scheduled LimeTorrents/magnet meta, auto-planned a follow-up, and rendered type filters and viewing hints. The 1.1 local vision AI image search record (about 3 s analysis, about 13 s end-to-end) still applies.
+- Verified 1.3.0 on Windows x64: compile-time icon/version resources, installer SFX icon, shortcut icons and registry `DisplayIcon`, bundled PDF manual and promo assets; the 1.2.0 records below still apply (48/48 selftest, 33/33 smoke, live local-model Agent and AI image search). Originally verified 1.2.0 on Windows x64 with Lazarus 4.8 / FPC 3.2.2: full build, `--selftest` 48/48 PASS, `--smoke` 33/33 PASS; live local-model Agent search (`qwen3-4b-instruct-2507`) planned GitHub/Stack Overflow/Baidu/360 sources, reviewed missing document coverage, ran a supplementary step and returned code/document/web items with a cited answer; live UI Agent run for a 2024 sci-fi 4K magnet request scheduled LimeTorrents/magnet meta, auto-planned a follow-up, and rendered type filters and viewing hints. The 1.1 local vision AI image search record (about 3 s analysis, about 13 s end-to-end) still applies.
 - Cross-platform: written in Lazarus/FPC but only tested on Windows x64; Linux/macOS untested.
 - Baidu web and some magnet mirrors may hit verification walls; a failing engine is logged without blocking others.
 - Answer quality depends on the chosen local model and RAM/VRAM; GPU acceleration requires a llama.cpp build with Vulkan/CUDA, while the installer ships the CPU build by default.

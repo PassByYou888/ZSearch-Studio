@@ -1,4 +1,4 @@
-# ZSearch Studio 使用手册（1.2.1）
+# ZSearch Studio 使用手册（1.3.0）
 
 > 完整图文版：打开 `docs/USER_MANUAL_zh.pdf` 或 `docs/USER_MANUAL_zh.html`。安装后可从开始菜单「ZSearch Studio 使用手册」直接打开 PDF。
 >
@@ -8,22 +8,30 @@
 
 ## 1. 核心能力
 
+- **对话联动**：顶栏「对话联动」把当前输入带入 Z-AgentChat；对话中由联网开关决定是否调用 ZSearch 的 CLI、引擎池、爬虫与过滤链，并把编号引用回注回答。
 - **Agent 自动搜索**：识别意图与期望结果形态，自主选择引擎与检索式，首轮覆盖不足时复盘补搜；模型不可用时自动回退规则规划。
 - **14 个自研搜索插件**：`bing`、`so360`、`quark`、`baidu`、`duckduckgo`（默认关闭）、`github`、`arxiv`、`hackernews`、`stackoverflow`、`limetorrents`、`magnet_meta`、`baidu_image`、`bing_image`、`baidu_shitu`。
 - **本地模型优先**：安装包自带 Z-AgentHub 运行环境与 llama-server，默认本地文本模型 `qwen3-4b-instruct-2507` 与视觉模型 `qwen3-vl-4b-instruct`；也可在设置中切换 DeepSeek 或纯规则模式。
 - **边搜边爬 + 反馈过滤**：多引擎召回 → 并发抓正文 → BM25 / 向量重排 → 意图与词覆盖 → 必须/排除词 → 最低分 → AI 二次判定 → 有用/不相关反馈学习。
 - **11 类结果形态**：文档、文件、纯文本、URL、列表、图片、视频、磁力、代码、论文、网页。
 - **AI 找图 / 以图搜图**：本地视觉模型把图片拆成概述、主体、场景、图中文字、风格、关键词与检索式，再跨引擎找同款与相似图。
-- **原生桌面 UI**：Lazarus 4.8 + FPC 3.2.2（LCL）开发，`.lfm + .pas` 成对维护，浅色/深色双主题；编译时通过 `src\zsearch.res` 和 launcher 资源内嵌品牌图标。
+- **原生桌面 UI**：Lazarus 4.8 + FPC 3.2.2（LCL）开发，`.lfm + .pas` 成对维护，Ember & Slate 浅色/深色双主题；编译时通过 `src\zsearch.res` 和 launcher 资源内嵌品牌图标。
 
 ## 2. 安装与首次启动
 
-1. 运行 `ZSearchStudio-Setup-1.2.1.exe`（默认安装到 `%LOCALAPPDATA%\Programs\ZSearch Studio`，无需管理员权限）。
-2. 桌面 / 开始菜单的「ZSearch Studio」、开始菜单「ZSearch Studio 使用手册」、开始菜单「卸载 ZSearch Studio」以及「应用和功能」中的卸载项，均显示统一的青绿色放大镜 + AI 星芒图标；版本登记为 `1.2.1`。
+1. 运行 `ZSearchStudio-Setup-1.3.0.exe`（默认安装到 `%LOCALAPPDATA%\Programs\ZSearch Studio`，无需管理员权限）。
+2. 桌面 / 开始菜单的「ZSearch Studio」、开始菜单「ZSearch Studio 使用手册」、开始菜单「卸载 ZSearch Studio」以及「应用和功能」中的卸载项，均显示统一的青绿色放大镜 + AI 星芒图标；版本登记为 `1.3.0`。
 3. 首次启动由启动器部署内置 Z-AgentHub 运行环境，检查/下载本地文本模型（约 4.0 GB）与视觉模型（约 2.5 GB + 0.8 GB 投影文件，支持断点续传），启动本地推理服务并写入配置。
 4. 就绪后自动进入主界面。首次启动需要网络，之后本地推理可离线；搜索引擎与抓取本身仍需联网。
 
 安装目录包含 `app\`、`docs\`（含本手册 PDF）、`assets\branding\`（图标与宣传图）、`runtime\`、`vendor\z-agenthub\`；应用数据位于 `%LOCALAPPDATA%\ZSearchStudio`。
+
+## 2.1 对话联动（1.3）
+
+- 在 ZSearch Studio 输入需求后点击顶栏「对话联动」，会打开 Z-AgentChat 并把当前输入作为 `--prefill` 带入输入框（不会自动发送，按 Enter 发送）。
+- Z-AgentChat 顶栏的「联网·自动 / 总是 / 关闭」胶囊控制搜索：自动模式由对话模型判断是否需要联网；需要时后台调用本机 `zsearch.exe --cli`，按当前问题规划多引擎检索、抓取和过滤，回答卡片显示「已联网搜索 · N 条来源」徽标与 `[1][2]` 引用。
+- 点击回答卡片上的搜索徽标，会反向打开 ZSearch Studio 并带入当前检索词，方便继续深挖。
+- Z-AgentChat 的「设置 → ZSearch 联动…」可配置 ZSearch 可执行文件路径、联网模式、引擎覆盖与超时；命令面板 `Ctrl K` 也提供「ZSearch 联动设置…」「打开 ZSearch Studio」。
 
 ## 3. 界面导览
 
@@ -98,10 +106,10 @@ zsearch.exe --auto-image=photo.jpg --shot=find.bmp --tab=detail
 powershell -ExecutionPolicy Bypass -File tools\build_resources.ps1
 lazbuild --build-all src\zsearch.lpi
 lazbuild --build-all launcher\zsearch.launcher.lpi
-powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 -Version 1.2.1 -PythonZip <zip> -LlamaDir <dir> -Rcedit <rcedit-x64.exe>
+powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 -Version 1.3.0 -PythonZip <zip> -LlamaDir <dir> -Rcedit <rcedit-x64.exe>
 ```
 
 - 仓库：<https://github.com/PassByYou888/ZSearch-Studio> / <https://gitee.com/passbyyou888/ZSearch-Studio>
 - 项目页：<https://zpascal.net/project.html?id=zsearch-studio>
 - 许可证：MIT
-- 版本：1.2.1（品牌图标、安装器品牌化、使用手册与宣传物料）
+- 版本：1.3.0（品牌图标、安装器品牌化、使用手册与宣传物料）

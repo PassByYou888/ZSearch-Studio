@@ -1,12 +1,12 @@
-# ZSearch Studio 1.2 界面设计说明（Lazarus + FPC / LCL）
+# ZSearch Studio 1.3 界面设计说明（Lazarus + FPC / LCL）
 
-本文记录 ZSearch Studio 1.2 的界面工艺与控件台账，遵循 Z 系 LCL 现行标准与 `92_TOOL_PRODUCT_DESIGN`
+本文记录 ZSearch Studio 1.3 的界面工艺与控件台账，遵循 Z 系 LCL 现行标准与 `92_TOOL_PRODUCT_DESIGN`
 工具即产品体系：文本 `.lfm` 窗体文件与 `.pas` 成对保存，禁止纯代码拼全部控件，正文不小于 12pt，
 自绘控件只在 `TZSPanel` / `TZSButton` 中扩展，所有视觉结论以真实截图复验为准。
 
 ## 1. 视觉语言与布局原则
 
-- 视觉体系：Z-Studio 2.12 语义色板（浅色背景 `#F4F7FA`、卡片 `#FFFFFF`、强调色 `#0D7C66`；深色背景 `#0E131A`、卡片 `#161D27`、强调色 `#2DD4BF`）。
+- 视觉体系：Ember & Slate 双主题（与 Z-AgentChat 3.1 共用；浅色暖羊皮纸背景、暖白卡片、余烬橙强调色；深色暖黑背景、深灰卡片、余烬橙强调色），取代 1.2 的 Z-Studio 2.12 青绿色板。
 - 布局：左侧固定 256px 导航栏 + 右侧主工作区；工作区自上而下为顶栏、Hero 搜索卡、图片卡（AI 找图时出现）、过滤条、左右分栏（结果卡片列表 + AI 回答/结果详情/运行日志）与底部操作栏。
 - 工具定位：不是一次性 Demo，而是可独立传播的桌面产品；主操作「开始搜索 / AI 找图 / 重新过滤」始终在视线内，搜索框占位提示使用叠放的 `LblQueryHint`，避免输入区出现大片空白。
 - 按钮语义：`TZSButton.ButtonKind` 0 主按钮、1 次按钮、2 幽灵按钮、3 柔和按钮、4 危险按钮、5 页签；自绘时先填父背景再绘圆角，`DoubleBuffered=True`，消除深色主题白边与白角。
@@ -26,8 +26,8 @@
 
 ## 3. 主窗体控件台账
 
-- 侧栏：`SidebarPanel` 品牌区（`ShapeBrandMark`/`LblBrand`/`LblBrandSub` 本地 Agent 自主 AI 搜索）；`BtnNewSearch` 新搜索；`ListHistory` 最近搜索；`ChkListEngines` 14 个自研插件复选清单（标题「Agent 来源池 · 14 个自研（可排除）」），配 `BtnAllEngines`/`BtnNoEngines`；底部 `LblSideCardTitle`/`LblSideTip`/`LblSideFooter`（1.2 版本）说明搜索流程。
-- 顶栏：`HeaderPanel` 内 `LblPageTitle`/`LblTagline` 与 `BtnGuide`/`BtnTheme`/`BtnSettings` 三个幽灵按钮。
+- 侧栏：`SidebarPanel` 品牌区（`ShapeBrandMark`/`LblBrand`/`LblBrandSub` 本地 Agent 自主 AI 搜索）；`BtnNewSearch` 新搜索；`ListHistory` 最近搜索；`ChkListEngines` 14 个自研插件复选清单（标题「Agent 来源池 · 14 个自研（可排除）」），配 `BtnAllEngines`/`BtnNoEngines`；底部 `LblSideCardTitle`/`LblSideTip`/`LblSideFooter`（1.3 版本）说明搜索流程。
+- 顶栏：`HeaderPanel` 内 `LblPageTitle`/`LblTagline` 与 `BtnChat`「对话联动」、`BtnGuide`、`BtnTheme`、`BtnSettings`；`BtnChat` 打开 Z-AgentChat 并携带当前输入作为 `--prefill`。
 - Hero 搜索卡：`HeroCard` 内 `EditQuery` 输入需求，`LblQueryHint` 叠层占位提示（编辑或点击即隐藏）；`BtnSearch`（Agent 模式文案「Agent 搜索」）/`BtnImageSearch`/`BtnStop` 三个主操作；`ComboIntent` 类型（Agent 模式锁定自动识别）、`EditSite` 站点、`ComboProvider` 计算源、`ChkAgentAuto`「Agent 自动规划」开关；右下 `LblShortcut` 提示「Enter 搜索 · 双击打开」。
 - 图片卡：`ImageHost` + `ImageCard`，仅在 AI 找图时显示；`ImageThumb` 本地缩略图、`LblImageName` 文件名、`LblImageSummary` 识图摘要；`BtnAnalyzeAgain` 重新识图、`BtnClearImage` 清除图片。
 - 过滤条：`FilterCard` 内 `EditInclude` 包含词、`EditExclude` 排除词（`RefreshFilterHints` 恢复占位提示）、`ComboMinScore` 最低分、`ComboFetchTopN` 抓取页数、`ChkAiFilter` AI 二次判定、`ChkFeedback` 反馈学习、`LblKind` + `ComboKind` 结果形态筛选（全部类型 + 11 类）、`BtnRefilter` 重新过滤；下方 `LblFilterStatus` 显示过滤统计、耗时与形态统计。

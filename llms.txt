@@ -6,7 +6,7 @@
 
 - Name: ZSearch Studio
 - Chinese name: ZSearch Studio · 本地 AI 深度搜索工具
-- Version: 1.2.1
+- Version: 1.3.0
 - UI runtime: Lazarus 4.8 / FPC 3.2.2, LCL, `.lfm` + `.pas` form pairs, custom-drawn `TZSPanel` / `TZSButton`
 - Search core runtime: Python 3.10+ standard library only (CLI kernel); native desktop pipeline in Free Pascal
 - Default compute source: local `qwen3-4b-instruct-2507` Q8_0 GGUF via local inference server
@@ -32,14 +32,14 @@
 - Output kinds: info, document, file, movie, video, software, plus image results; site-scoped deep search; magnet extraction; report export
 - Agent auto search 1.2: local/DeepSeek model plans intent, result types, per-step engines and query variants; deterministic rule fallback; coverage review triggers supplementary retrieval; original request always kept as first query; Agent decisions shown in log and answer header
 - Result types 1.2: document/file/text/url/list/image/video/magnet/code/paper/web classification, type badges, viewing hints, toolbar type filter, type-aware cited answer
-- Redesigned UI 1.1/1.2: Z-Studio 2.12 semantic palette, sidebar + card layout, Agent switch, type filter, copy-answer button, 1360x900 main window, 860x840 four-card settings window, light/dark themes
+- Redesigned UI 1.3: Ember & Slate ember-orange light/dark palette shared with Z-AgentChat; 1.2 used the Z-Studio 2.12 semantic palette, sidebar + card layout, Agent switch, type filter, copy-answer button, 1360x900 main window, 860x840 four-card settings window, light/dark themes
 
 ## Commands
 
 - CLI: `python core/search_cli.py --config core/zsearch.config.example.json status|plugins|search|rewrite|fetch|ai|site|feedback|history`
 - GUI headless: `bin/zsearch.exe --selftest --out=selftest.txt`; `bin/zsearch.exe --smoke --out=smoke.json`; `bin/zsearch.exe --live="query" --shot=live.bmp`; `bin/zsearch.exe --auto-image=<image> --shot=find.bmp --tab=answer|detail|log`
 - Build UI: `lazbuild --build-all src/zsearch.lpi`; `lazbuild --build-all launcher/zsearch.launcher.lpi`
-- Build installer: `powershell -ExecutionPolicy Bypass -File tools/build_installer.ps1 -Version 1.2.1 -PythonZip <zip> -LlamaDir <dir>`
+- Build installer: `powershell -ExecutionPolicy Bypass -File tools/build_installer.ps1 -Version 1.3.0 -PythonZip <zip> -LlamaDir <dir>`
 
 ## Runtime Notes
 
@@ -47,5 +47,10 @@
 - Local models and local inference servers already present on the machine can be reused with `ZSEARCH_MODEL_PATH`, `ZSEARCH_VISION_MODEL_PATH`, `ZSEARCH_VISION_MMPROJ_PATH` or existing `127.0.0.1:1234`/`12345` endpoints.
 - Only verified on Windows x64; Linux/macOS untested.
 - 1.2.1 brand assets: tools/make_brand_assets.py (code-drawn icons), tools/make_brand_promo.py (hero/card), tools/build_resources.ps1 (windres icon+VERSIONINFO), installer/install.ps1 (shortcut icons, DisplayIcon, manual shortcut), docs/USER_MANUAL_zh.pdf|html|md
-- Verified 1.2.1: compile-time icon/version resources, installer SFX icon and shortcut/registry branding, manual PDF bundled; 1.2.0 core verification still valid.
+- Verified 1.3.0: Ember & Slate UI and Z-AgentChat two-way integration (top-bar button with `--prefill`, CLI linkage); `--selftest` 48/48 PASS; `--smoke` 33/33 PASS. Verified 1.2.1: compile-time icon/version resources, installer SFX icon and shortcut/registry branding, manual PDF bundled; 1.2.0 core verification still valid.
 - Verified 1.2.0: `--selftest` 48/48 PASS; `--smoke` 33/33 PASS; live local-model Agent search planned sources/queries and ran a supplementary step; live Agent UI run rendered type filters, viewing hints and a cited answer. 1.1 local vision AI image search still verified (~13 s end-to-end).
+## 1.3 Integration
+
+- Top bar `对话联动` (`BtnChat`) opens Z-AgentChat with `--prefill=<current query>`; `--prefill` is not auto-sent.
+- Z-AgentChat 3.1 calls `zsearch.exe --cli --query=... --out=... --provider=off --manual ...`, parses `ok/error/items`, and builds a numbered citation context.
+- Release policy: installer only (`ZSearchStudio-Setup-1.3.0.exe`), no portable package.

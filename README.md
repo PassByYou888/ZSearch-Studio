@@ -1,14 +1,20 @@
-# ZSearch Studio 1.2.1
+# ZSearch Studio 1.3.0
 > 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + 14 个自研搜索插件 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图，MIT 许可证。**
+**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + Ember & Slate 双主题 + 14 个自研搜索插件 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图 + 与 Z-AgentChat 双向对话联动，MIT 许可证。**
 
 ![ZSearch Studio 主视觉](assets/branding/zsearch-studio-hero-1600x900.png)
 
 ## 这个仓库有什么用
 
-- **品牌图标与开箱手册（1.2.1）**：代码绘制独立品牌图标（16–256 多尺寸 `.ico` / 512 PNG），编译时嵌入主程序与启动器 exe，安装后的开始菜单、桌面、卸载项与「应用和功能」均显示自有图标；安装包内置 `docs\USER_MANUAL_zh.pdf` 使用手册与 `assets\branding\` 宣传图，开始菜单新增「ZSearch Studio 使用手册」入口。
-- **Agent 自动搜索（1.2 核心）**：用户只需在输入条写下要找什么，勾选「Agent 自动规划」后由本地或 DeepSeek 模型充当 Agent：先判断意图与期望结果形态，自主决定从哪些插件、用哪几条改写检索式分别搜索，首轮覆盖不足时自动复盘并执行补充检索，再并发抓取正文、过滤、整理为可直接使用的回答。
+## 1.3 更新重点
+
+- **与 Z-AgentChat 双向联动**：顶栏新增「对话联动」按钮，可把当前输入作为 `--prefill` 直接带入 Z-AgentChat 对话；Z-AgentChat 3.1 在对话中按「联网·自动 / 总是 / 关闭」判断是否联网，需要时自动调用本工具的本机 CLI、引擎池、爬虫与过滤链，把来源、编号引用与「已联网搜索 · N 条来源」徽标顺滑回注回答；点击徽标可反向打开 ZSearch Studio 并继续检索。
+- **统一 Ember & Slate 双主题**：ZSearch Studio 与 Z-AgentChat 共用余烬橙 + 暖羊皮纸 / 暖黑语义色板，主界面、结果卡片、详情与设置窗体整体重绘，保持 `.lfm + .pas` 成对维护。
+- **版本与安装包**：`ZSearchStudio-Setup-1.3.0.exe` 仍为 Windows x64 7z SFX 安装程序，自带内置 Z-AgentHub 运行环境与本地模型引导；对外 Release 只发布安装程序，不提供便携压缩包。
+
+- **品牌图标与开箱手册（1.3.0）**：代码绘制独立品牌图标（16–256 多尺寸 `.ico` / 512 PNG），编译时嵌入主程序与启动器 exe，安装后的开始菜单、桌面、卸载项与「应用和功能」均显示自有图标；安装包内置 `docs\USER_MANUAL_zh.pdf` 使用手册与 `assets\branding\` 宣传图，开始菜单新增「ZSearch Studio 使用手册」入口。
+- **Agent 自动搜索（1.2 起）**：用户只需在输入条写下要找什么，勾选「Agent 自动规划」后由本地或 DeepSeek 模型充当 Agent：先判断意图与期望结果形态，自主决定从哪些插件、用哪几条改写检索式分别搜索，首轮覆盖不足时自动复盘并执行补充检索，再并发抓取正文、过滤、整理为可直接使用的回答。
 - **多样化结果形态**：每条结果自动归为文档、文件、纯文本、URL、列表、图片、视频、磁力、代码、论文、网页 11 类；卡片与详情显示「内容类型」和「查看建议」，顶部可按形态筛选，回答会按名称/链接列表、清单或结论等合适形态组织，并保留 `[编号]` 引用。
 - **面向“搜不到就换条路”的深度检索**：桌面端内置 14 个自研插件——必应、360、夸克、百度、DuckDuckGo（可选）、GitHub、arXiv、Hacker News、Stack Overflow、LimeTorrents、磁力镜像、百度图片、必应图片、百度识图；支持指定站点深搜、关键词改写与多轮变体。
 - **本地大模型优先，绕开在线模型的关键词拒绝**：默认使用本机 `qwen3-4b-instruct-2507`（Q8_0 GGUF），Agent 规划、查询改写、相关性判定、带引用回答全部在本机完成；也支持配置 DeepSeek 在线接口作为计算源。
@@ -44,7 +50,7 @@ src/zsearch.lpi       主程序工程；launcher/zsearch.launcher.lpi 启动器�
 
 ### 安装程序
 
-1. 从 Release 下载 `ZSearchStudio-Setup-1.2.1.exe` 并运行，按向导完成安装（默认当前用户目录）。
+1. 从 Release 下载 `ZSearchStudio-Setup-1.3.0.exe` 并运行，按向导完成安装（默认当前用户目录）。
 2. 双击开始菜单或桌面的 **ZSearch Studio**：启动器会依次部署内置 Z-AgentHub、检查/下载本地文本模型（约 4.0 GB）与视觉模型（约 2.5 GB + 0.8 GB 投影文件，均支持断点续传）、启动本地推理服务并写入配置。
 3. 就绪后自动打开主界面，输入需求即可搜索；点击「AI 找图」选择图片即可开始以图搜图。首次启动需要网络，之后可完全离线推理（搜索引擎与网页抓取本身仍需联网）。
 
@@ -59,7 +65,7 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 ```powershell
 # 生成 Windows 安装程序（需要 7-Zip、嵌入式 Python 包与自编译/官方 llama.cpp Windows 目录）
 powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
-  -Version 1.2.1 `
+  -Version 1.3.0 `
   -PythonZip tools\.cache\python-3.12.9-embed-amd64.zip `
   -LlamaDir tools\.cache\llama-cpu `
   -SfxModule tools\cache\7zS.sfx
@@ -74,7 +80,7 @@ python core\search_cli.py --config core\zsearch.config.example.json ai "Python G
 python core\search_cli.py --config core\zsearch.config.example.json site https://docs.python.org "asyncio event loop" --max-pages 8
 ```
 
-桌面主程序同样支持无界面参数：`zsearch.exe --cli --query="..." --provider=local --out=result.json`（默认 Agent 模式，`--manual` 切换为手动来源/类型，`--agent` 强制 Agent）、`--selftest`、`--smoke`、`--live="..." --shot=live.bmp`、`--auto-image=<图片路径> --shot=find.bmp --tab=answer|detail|log`。
+桌面主程序同样支持无界面参数：`zsearch.exe --cli --query="..." --provider=local --out=result.json`（Z-AgentChat 3.1 通过该入口自动调用本工具）（默认 Agent 模式，`--manual` 切换为手动来源/类型，`--agent` 强制 Agent）、`--selftest`、`--smoke`、`--live="..." --shot=live.bmp`、`--auto-image=<图片路径> --shot=find.bmp --tab=answer|detail|log`。
 
 ## 搜索插件与反馈过滤
 
@@ -95,7 +101,7 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 
 ## 项目状态与边界
 
-- 已验证（1.2.1）：品牌图标编译嵌入与安装器图标写入、开始菜单/桌面/卸载项快捷方式图标、注册表 `DisplayIcon`、使用手册 PDF 与宣传图打包已验收；1.2.0 的离线自检 48/48、冒烟 33/33 与真实本地模型 Agent / AI 找图实跑记录继续适用；Windows x64 上 Lazarus 4.8 / FPC 3.2.2 全量编译主程序与启动器；`--selftest` 48/48 PASS；`--smoke` 33/33 PASS；真实本地模型 `qwen3-4b-instruct-2507` Agent 实跑成功——AI 自主规划 GitHub/Stack Overflow/百度/360 来源并复盘补充文档检索，输出代码/文档/网页结果与带引用回答；UI 实跑「2024 科幻电影 4K 磁力」由 Agent 调度 LimeTorrents/磁力镜像并自动补充检索，结果形态筛选与详情查看建议正常。1.1 的本地视觉模型 AI 找图实跑记录（识图约 3 秒、整链约 13 秒）仍然适用。
+- 已验证（1.3.0）：安装包 ZSearchStudio-Setup-1.3.0.exe（24,227,009 字节，SHA-256 DFB8AE9B4E19FFF5B0F9B19B27D8C078EB8E2848E7CD75D7B057CA3BCDCD9F5D）静默试装成功，已安装副本 --selftest 48/48 PASS、--smoke 33/33 PASS，桌面快捷方式、图标与卸载注册表项版本 1.3.0 正确；品牌图标编译嵌入与安装器图标写入、开始菜单/桌面/卸载项快捷方式图标、注册表 `DisplayIcon`、使用手册 PDF 与宣传图打包已验收；1.2.0 的离线自检 48/48、冒烟 33/33 与真实本地模型 Agent / AI 找图实跑记录继续适用；Windows x64 上 Lazarus 4.8 / FPC 3.2.2 全量编译主程序与启动器；`--selftest` 48/48 PASS；`--smoke` 33/33 PASS；真实本地模型 `qwen3-4b-instruct-2507` Agent 实跑成功——AI 自主规划 GitHub/Stack Overflow/百度/360 来源并复盘补充文档检索，输出代码/文档/网页结果与带引用回答；UI 实跑「2024 科幻电影 4K 磁力」由 Agent 调度 LimeTorrents/磁力镜像并自动补充检索，结果形态筛选与详情查看建议正常。1.1 的本地视觉模型 AI 找图实跑记录（识图约 3 秒、整链约 13 秒）仍然适用。
 - 跨平台：桌面端按 Lazarus/FPC 编写，当前只实测 Windows x64；Linux/macOS 未实测。
 - 百度网页与部分磁力镜像受网络与安全验证影响可能不可用；单个引擎失败只记录在日志，不影响其它引擎。
 - 本地模型回答质量取决于所选模型与显存/内存；GPU 加速需自备支持 Vulkan/CUDA 的 llama.cpp 构建，安装程序默认附带 CPU 版本。
@@ -115,7 +121,7 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 
 ![首次启动引导器](docs/images/zsearch-launcher.png)
 
-1.2 Agent 自动搜索实跑（输入「找一部 2024 年科幻电影 4K 磁力下载」，Agent 自主调度来源、改写检索式、复盘补充检索并输出带引用回答；详情页显示内容类型与查看建议）：
+1.3 Agent 自动搜索实跑（Ember & Slate 界面，支持与 Z-AgentChat 对话联动）（输入「找一部 2024 年科幻电影 4K 磁力下载」，Agent 自主调度来源、改写检索式、复盘补充检索并输出带引用回答；详情页显示内容类型与查看建议）：
 
 ![Agent 自动搜索回答页](docs/images/zsearch-agent-answer.jpg)
 
