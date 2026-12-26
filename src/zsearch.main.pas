@@ -1,6 +1,6 @@
 unit ZSearch.Main;
 
-{ ZSearch Studio 1.1 main window (Z-Studio 2.12 redesign):
+{ ZSearch Studio 1.2 main window (Z-Studio 2.12 redesign):
   left plugin/history sidebar, hero search bar, AI image search card, owner-drawn
   result cards, right answer/detail/log panel. All layout lives in zsearch.main.lfm. }
 
@@ -9,10 +9,10 @@ unit ZSearch.Main;
 interface
 
 uses
-  Classes, SysUtils, Math, Types, Windows, Graphics, Forms, Controls, StdCtrls, ExtCtrls,
+  Classes, SysUtils, Math, StrUtils, Types, Windows, Graphics, Forms, Controls, StdCtrls, ExtCtrls,
   ComCtrls, CheckLst, Dialogs, Clipbrd, ShellAPI, LazUTF8,
   ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter,
-  ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.SettingsForm;
+  ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.Agent, ZSearch.SettingsForm;
 
 type
   TSearchMainForm = class(TForm)
@@ -25,6 +25,7 @@ type
     BtnUp: TZSButton;
     BtnDown: TZSButton;
     BtnExport: TZSButton;
+    BtnCopyText: TZSButton;
     LblPhase: TLabel;
     ProgressSearch: TProgressBar;
     SidebarPanel: TZSPanel;
@@ -64,6 +65,7 @@ type
     EditSite: TEdit;
     LblProvider: TLabel;
     ComboProvider: TComboBox;
+    ChkAgentAuto: TCheckBox;
     LblShortcut: TLabel;
     ImageHost: TPanel;
     ImageCard: TZSPanel;
@@ -82,6 +84,8 @@ type
     ComboFetchTopN: TComboBox;
     ChkAiFilter: TCheckBox;
     ChkFeedback: TCheckBox;
+    LblKind: TLabel;
+    ComboKind: TComboBox;
     BtnRefilter: TZSButton;
     LblFilterStatus: TLabel;
     BodyHost: TPanel;
@@ -135,6 +139,8 @@ type
     procedure EngineItemClick(Sender: TObject);
     procedure ComboIntentChange(Sender: TObject);
     procedure ComboProviderChange(Sender: TObject);
+    procedure ChkAgentAutoChange(Sender: TObject);
+    procedure ComboKindChange(Sender: TObject);
     procedure FilterControlChange(Sender: TObject);
     procedure BtnAllEnginesClick(Sender: TObject);
     procedure BtnNoEnginesClick(Sender: TObject);
@@ -146,6 +152,7 @@ type
     procedure BtnOpenUrlClick(Sender: TObject);
     procedure BtnCopyUrlClick(Sender: TObject);
     procedure BtnCopyMagnetClick(Sender: TObject);
+    procedure BtnCopyTextClick(Sender: TObject);
     procedure BtnUpClick(Sender: TObject);
     procedure BtnDownClick(Sender: TObject);
     procedure BtnExportClick(Sender: TObject);
@@ -156,6 +163,7 @@ type
     FTimer: TTimer;
     FStatus: TSearchStatus;
     FShown: TSearchItemArray;
+    FAllShown: TSearchItemArray;
     FRawItems: TSearchItemArray;
     FRawQuery: string;
     FLastQuery: string;
@@ -187,6 +195,9 @@ type
     procedure InitCombos;
     procedure LoadEnginesToUi;
     procedure SyncCfgFromUi;
+    procedure UpdateAgentModeUi;
+    function SelectedKindKey: string;
+    procedure ApplyKindFilter;
     procedure ApplyThemeNow;
     procedure UpdateThemeUi;
     procedure UpdateTabUi;
@@ -425,12 +436,77 @@ begin
     end;
     ComboFetchTopN.ItemIndex := Sel;
 
+    ComboKind.Items.Clear;
+    ComboKind.Items.Add('全部类型');
+    for I := 0 to RESULT_TYPE_COUNT - 1 do
+      ComboKind.Items.Add(ResultTypeLabels[I]);
+    ComboKind.ItemIndex := 0;
+
+    ChkAgentAuto.Checked := FCfg.UseAgent;
     EditInclude.Text := JoinWords(FCfg.Filter.IncludeWords, ' ');
     EditExclude.Text := JoinWords(FCfg.Filter.ExcludeWords, ' ');
     ChkAiFilter.Checked := FCfg.Filter.UseAiFilter;
     ChkFeedback.Checked := FCfg.Filter.UseFeedback;
   finally
     FSyncingUi := False;
+  end;
+end;
+
+procedure TSearchMainForm.UpdateAgentModeUi;
+var
+  Auto: Boolean;
+begin
+  if (ChkAgentAuto = nil) or (ComboIntent = nil) then Exit;
+  Auto := ChkAgentAuto.Checked;
+  ComboIntent.Enabled := not Auto;
+  LblIntent.Enabled := not Auto;
+  if Auto and (ComboIntent.ItemIndex <> 0) then
+  begin
+    FSyncingUi := True;
+    try
+      ComboIntent.ItemIndex := 0;
+    finally
+      FSyncingUi := False;
+    end;
+  end;
+  if LblEnginesTitle <> nil then
+  begin
+    if Auto then LblEnginesTitle.Caption := 'Agent 来源池 · 14 个自研（可排除）'
+    else LblEnginesTitle.Caption := '搜索插件 · 14 个自研来源';
+    LblEnginesTitle.Invalidate;
+  end;
+  if BtnSearch <> nil then
+  begin
+    if Auto then BtnSearch.Caption := 'Agent 搜索' else BtnSearch.Caption := '开始搜索';
+    BtnSearch.Invalidate;
+  end;
+end;
+
+function TSearchMainForm.SelectedKindKey: string;
+var
+  Idx: Integer;
+begin
+  Result := '';
+  if (ComboKind = nil) or (ComboKind.ItemIndex <= 0) then Exit;
+  Idx := ComboKind.ItemIndex - 1;
+  if (Idx >= 0) and (Idx < RESULT_TYPE_COUNT) then Result := ResultTypeKeys[Idx];
+end;
+
+procedure TSearchMainForm.ApplyKindFilter;
+var
+  Kind: string;
+  N: Integer;
+begin
+  Kind := SelectedKindKey;
+  if Kind = '' then FShown := Copy(FAllShown)
+  else FShown := FilterItemsByType(FAllShown, Kind);
+  FillGrid(FShown);
+  N := Length(FShown);
+  if (N > 0) and (ListResults <> nil) then
+  begin
+    ListResults.ItemIndex := 0;
+    ListResults.Invalidate;
+    UpdateDetail(0);
   end;
 end;
 
@@ -467,6 +543,7 @@ begin
   else
     FCfg.Provider := mpOff;
   end;
+  FCfg.UseAgent := ChkAgentAuto.Checked;
   FCfg.Engines := nil;
   for I := 0 to High(Cat) do
     if (I < ChkListEngines.Count) and ChkListEngines.Checked[I] then
@@ -588,6 +665,7 @@ begin
   FPipeline := nil;
   FAnalyzeThread := nil;
   FShown := nil;
+  FAllShown := nil;
   FRawItems := nil;
   FHasResult := False;
   FShownOnce := False;
@@ -616,24 +694,25 @@ begin
   BootLog('FormCreate combos ok');
   LoadEnginesToUi;
   BootLog('FormCreate engines ok count=' + IntToStr(ChkListEngines.Items.Count));
+  UpdateAgentModeUi;
   ImageHost.Visible := False;
   FillGrid(nil);
-  SetEmptyState('开始一次深度搜索',
-    '输入需求后按 Enter，或在左侧勾选搜索引擎插件。' + #13#10 +
+  SetEmptyState('只输入需求，其他交给 Agent',
+    'Agent 会自动决定搜索哪些来源、怎样改写检索式、抓取哪些页面，并按文档、文件、列表等形态整理。' + #13#10 +
     '也可以点击「AI 找图」上传一张照片，让本地视觉模型拆解后再搜索。');
   BootLog('FormCreate grid ok');
-  MemoAnswer.Text := '欢迎使用 ZSearch Studio。' + #13#10#13#10 +
-    '文字搜索：输入需求，AI 把需求改写成多条互补检索式，查询勾选的 14 个自研插件，' +
-    '抓取正文做 BM25 摘录，再由反馈过滤器二次过滤并生成带引用的回答。' + #13#10#13#10 +
-    'AI 找图：点击「AI 找图」选择一张照片，本地视觉模型会把图片拆成文字、主体与检索式，' +
-    '随后同时搜索网页、图片与百度识图相似结果。';
-  MemoDetail.Text := '在左侧结果列表中选中一张卡片，这里会显示完整链接、得分依据、抓取状态与正文摘录。';
-  MemoLog.Text := '运行日志将在这里实时滚动显示。';
+  MemoAnswer.Text := '欢迎使用 ZSearch Studio 1.2。' + #13#10#13#10 +
+    'Agent 搜索：你只需在输入条里说出要什么，Agent 会自动选择搜索来源与检索式，' +
+    '边搜边爬、过滤噪音，再按你要的形态（文档 / 文件 / URL / 列表 / 纯文本 / 图片等）整理结果。' + #13#10#13#10 +
+    '左侧是 Agent 可用来源池，可排除不想用的来源；AI 找图：点击「AI 找图」上传照片，' +
+    '本地视觉模型会把图片拆成文字、主体与检索式后多源搜索。';
+  MemoDetail.Text := '在左侧结果列表中选中一张卡片，这里会显示内容类型、查看建议、完整链接、得分依据与正文摘录。';
+  MemoLog.Text := '运行日志将在这里实时滚动显示：Agent 计划 → 召回 → 抓取 → 过滤 → 回答。';
   LblPhase.Caption := '就绪';
   ProgressSearch.Position := 0;
   LblFilterStatus.Caption := '过滤：等待搜索';
   LblResultsMeta.Caption := '等待搜索';
-  SetStatus('就绪：输入需求，选择计算源后开始搜索');
+  SetStatus('就绪：只输入需求，Agent 自动搜索');
   BootLog('FormCreate texts ok');
   UpdateQueryHint;
   ActiveControl := EditQuery;
@@ -1059,13 +1138,23 @@ begin
   EditQuery.Text := '';
   UpdateQueryHint;
   EditSite.Text := '';
+  FAllShown := nil;
+  FShown := nil;
+  FStatus := Default(TSearchStatus);
+  FSyncingUi := True;
+  try
+    ComboKind.ItemIndex := 0;
+  finally
+    FSyncingUi := False;
+  end;
   FillGrid(nil);
-  SetEmptyState('开始一次深度搜索',
-    '输入需求后按 Enter，或在左侧勾选搜索引擎插件。' + #13#10 +
+  SetEmptyState('只输入需求，其他交给 Agent',
+    'Agent 会自动决定搜索哪些来源、怎样改写检索式、抓取哪些页面，并按结果形态整理。' + #13#10 +
     '也可以点击「AI 找图」上传一张照片，让本地视觉模型拆解后再搜索。');
   MemoAnswer.Text := '新的搜索已就绪。' + #13#10#13#10 +
-    '输入需求后按 Enter 开始；点击「AI 找图」可以用图片拆解后的关键词搜索同款、出处或相似图片。';
-  MemoDetail.Text := '选中结果卡片后，这里会显示链接、得分依据、抓取状态与正文摘录。';
+    '在输入条里说出你要找什么（文档、文件、清单、某个资源等），Agent 会自动选源、改写、抓取并过滤；' +
+    '点击「AI 找图」还可以用照片搜同款、出处或相似图片。';
+  MemoDetail.Text := '选中结果卡片后，这里会显示内容类型、查看建议、链接、得分依据、抓取状态与正文摘录。';
   MemoLog.Text := '';
   LblPhase.Caption := '就绪';
   ProgressSearch.Position := 0;
@@ -1095,6 +1184,20 @@ begin
   end;
   BootLog('StartSearch query=' + Q + ' image=' + ImagePath + ' extra=' + JoinWords(ExtraQueries, ' | '));
   SyncCfgFromUi;
+  if Length(FCfg.Engines) = 0 then
+  begin
+    SetStatus('请至少在左侧保留一个 Agent 可用来源（或点击「全选」）');
+    Exit;
+  end;
+  if FCfg.UseAgent and (ImagePath = '') then
+  begin
+    FSyncingUi := True;
+    try
+      ComboIntent.ItemIndex := 0;
+    finally
+      FSyncingUi := False;
+    end;
+  end;
   try
     SaveConfig(FCfg);
   except
@@ -1102,18 +1205,35 @@ begin
   FLastQuery := Q;
   FHasResult := False;
   FShown := nil;
+  FAllShown := nil;
   FRawItems := nil;
   FRawQuery := Q;
   FRawIntentIdx := EffectiveIntent(ComboIntent.ItemIndex, Q);
   FLastLogCount := 0;
   AddHistory(Q);
+  FSyncingUi := True;
+  try
+    ComboKind.ItemIndex := 0;
+  finally
+    FSyncingUi := False;
+  end;
   FillGrid(nil);
-  SetEmptyState('正在搜索…',
-    '正在改写检索式并查询已勾选的插件，结果会显示在这里。');
+  if ImagePath <> '' then
+    SetEmptyState('AI 正在识图并找图…',
+      '本地视觉模型先把图片拆成文字与检索式，再并行搜索网页、图片与百度识图相似结果。')
+  else if FCfg.UseAgent then
+    SetEmptyState('Agent 正在规划…',
+      'Agent 正在决定搜索哪些来源、用哪些检索式、抓取哪些页面以及输出哪些结果形态；进度见「运行日志」。')
+  else
+    SetEmptyState('正在搜索…',
+      '正在改写检索式并查询已勾选的插件，结果会显示在这里。');
   LblResultsMeta.Caption := '搜索中…';
   if ImageSummary <> '' then
     MemoAnswer.Text := '已按图片识别结果生成检索式：' + Q + #13#10#13#10 +
       '正在同时搜索网页、图片与百度识图相似结果，完成后会在这里给出带引用的回答…'
+  else if FCfg.UseAgent then
+    MemoAnswer.Text := 'Agent 正在规划搜索：' + Q + #13#10#13#10 +
+      '它会自动选择搜索引擎与检索式、边搜边爬、过滤结果，并按你需要的形态（文档 / 文件 / 列表 / 纯文本 / 图片等）整理；进展见「运行日志」页签。'
   else
     MemoAnswer.Text := '正在搜索：' + Q + #13#10#13#10 + '进度与日志见「运行日志」页签。';
   MemoDetail.Text := '搜索完成后，在左侧结果列表中选中一张卡片查看详情。';
@@ -1125,6 +1245,8 @@ begin
   LblFilterStatus.Caption := '过滤：搜索进行中…';
   if ImagePath <> '' then
     SetStatus('AI 找图搜索中：' + Q)
+  else if FCfg.UseAgent then
+    SetStatus('Agent 搜索中：' + Q)
   else
     SetStatus('正在搜索：' + Q);
   BtnSearch.Enabled := False;
@@ -1207,12 +1329,13 @@ end;
 procedure TSearchMainForm.FinishSearch(const St: TSearchStatus);
 var
   Kept, SelIdx, I: Integer;
-  Note: string;
+  Note, IntentLabel: string;
 begin
   BootLog(Format('FinishSearch kept=%d raw=%d err=%s', [St.KeptCount, St.TotalRaw, St.Error]));
   FStatus := St;
   FHasResult := True;
-  FShown := St.Items;
+  FAllShown := Copy(St.Items);
+  FShown := FAllShown;
   FRawItems := St.RawItems;
   if Length(FRawItems) = 0 then FRawItems := Copy(St.Items);
   ResetAfterAnalyze('完成');
@@ -1227,6 +1350,12 @@ begin
       LblImageSummary.Caption := LblImageSummary.Caption + ' · 关键词：' + St.ImageKeywords;
     LblImageSummary.Tag := 1;
     SetLabelTone(LblImageSummary, GZSPalette.Muted);
+  end;
+  FSyncingUi := True;
+  try
+    ComboKind.ItemIndex := 0;
+  finally
+    FSyncingUi := False;
   end;
   FillGrid(FShown);
   if Length(FShown) = 0 then
@@ -1246,11 +1375,15 @@ begin
   FLastLogCount := Length(St.Log);
 
   Kept := St.KeptCount;
+  if St.AgentMode then IntentLabel := IntentLabels[EnsureRange(St.IntentIdx, 0, INTENT_COUNT - 1)]
+  else IntentLabel := IntentLabels[EffectiveIntent(ComboIntent.ItemIndex, FLastQuery)];
   LblFilterStatus.Caption := Format('过滤：保留 %d / 召回 %d 条 · 类型：%s · %d 个检索式 · 用时 %.1f 秒',
-    [Kept, St.TotalRaw, IntentLabels[EffectiveIntent(ComboIntent.ItemIndex, FLastQuery)],
-     Length(St.Variants), St.ElapsedMs / 1000.0]);
+    [Kept, St.TotalRaw, IntentLabel, Length(St.Variants), St.ElapsedMs / 1000.0]);
+  if St.ResultTypeSummary <> '' then
+    LblFilterStatus.Caption := LblFilterStatus.Caption + ' · 形态：' + St.ResultTypeSummary;
 
   Note := '完成：' + IntToStr(Kept) + ' 条高相关结果（原始 ' + IntToStr(St.TotalRaw) + ' 条）· ' + St.Phase;
+  if St.AgentMode then Note := Note + ' · Agent ' + St.AgentPlanner + ' 规划';
   if St.Error <> '' then
   begin
     Note := '未完成：' + St.Error;
@@ -1370,6 +1503,8 @@ begin
   begin
     Matched := CountMatched(Items);
     LblResultsMeta.Caption := Format('%d 条 · 保留 %d', [Length(Items), Matched]);
+    if (FStatus.ResultTypeSummary <> '') and (Length(FAllShown) = Length(Items)) then
+      LblResultsMeta.Caption := LblResultsMeta.Caption + ' · ' + FStatus.ResultTypeSummary;
     EmptyPanel.Visible := False;
     ListResults.Visible := True;
     ListResults.BringToFront;
@@ -1487,9 +1622,10 @@ begin
   DrawTextU(C.Handle, Txt, R, DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
   BX := BX + BW + 8;
 
-  if It.Kind = 'image' then
+  EnsureItemResultType(It);
+  if It.ResultTypeLabel <> '' then
   begin
-    Txt := '图片';
+    Txt := It.ResultTypeLabel;
     BW := TextWidthPx(C, Txt) + 16;
     C.Brush.Style := bsSolid;
     C.Brush.Color := GZSPalette.BadgeBg;
@@ -1497,20 +1633,6 @@ begin
     C.RoundRect(BX, BY, BX + BW, BY + 20, 8, 8);
     R := Types.Rect(BX, BY, BX + BW, BY + 20);
     C.Font.Color := GZSPalette.Accent;
-    C.Brush.Style := bsClear;
-    DrawTextU(C.Handle, Txt, R, DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
-    BX := BX + BW + 8;
-  end
-  else if It.Kind = 'magnet' then
-  begin
-    Txt := '磁力';
-    BW := TextWidthPx(C, Txt) + 16;
-    C.Brush.Style := bsSolid;
-    C.Brush.Color := GZSPalette.BadgeBg;
-    C.Pen.Style := psClear;
-    C.RoundRect(BX, BY, BX + BW, BY + 20, 8, 8);
-    R := Types.Rect(BX, BY, BX + BW, BY + 20);
-    C.Font.Color := GZSPalette.BadgeText;
     C.Brush.Style := bsClear;
     DrawTextU(C.Handle, Txt, R, DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
     BX := BX + BW + 8;
@@ -1562,6 +1684,7 @@ begin
     Exit;
   end;
   It := FShown[Idx];
+  EnsureItemResultType(It);
   ImgOk := False;
   if (It.Kind = 'image') and (It.ThumbPath <> '') and FileExists(It.ThumbPath) then
   begin
@@ -1579,6 +1702,8 @@ begin
     L.Add('【标题】' + It.Title);
     L.Add('【链接】' + It.Url);
     L.Add('【来源】' + EngineLabel(It.Engine) + '（插件：' + It.Engine + '，类别：' + It.Kind + '）');
+    L.Add('【内容类型】' + It.ResultTypeLabel + '（' + It.ResultType + '）');
+    L.Add('【查看建议】' + It.ViewHint);
     L.Add('【判定】分类：' + It.Cat + ' · 得分：' + FormatFloat('0.00', It.Score) +
       ' · RRF：' + FormatFloat('0.0000', It.RrfScore) + ' · 状态：' + StatusText(It));
     if It.BlockReason <> '' then L.Add('【过滤原因】' + It.BlockReason);
@@ -1668,6 +1793,8 @@ begin
       Sorted_[High(Sorted_)] := Items[I];
     end;
   Items := Sorted_;
+  for I := 0 to High(Items) do
+    EnsureItemResultType(Items[I]);
   for I := 0 to High(Items) - 1 do
     for J := I + 1 to High(Items) do
       if (Items[I].Matched = Items[J].Matched) and (Items[J].Score > Items[I].Score) then
@@ -1676,8 +1803,15 @@ begin
         Items[I] := Items[J];
         Items[J] := Tmp;
       end;
-  FShown := Items;
+  FAllShown := Items;
+  FStatus.ResultTypeSummary := TypeCountsOf(FAllShown, True);
+  FShown := FilterItemsByType(FAllShown, SelectedKindKey);
   FillGrid(FShown);
+  if (Length(FShown) = 0) and (Length(FAllShown) > 0) then
+    SetEmptyState('当前形态筛选下没有结果',
+      '把过滤条里的「形态」改为“全部类型”，或调整包含词 / 最低分后再重新过滤。')
+  else if Length(FShown) > 0 then
+    SetEmptyState('只输入需求，其他交给 Agent', '');
   SelIdx := 0;
   if SelUrl <> '' then
     for I := 0 to High(FShown) do
@@ -1700,10 +1834,15 @@ begin
     UpdateDetail(-1);
   LblFilterStatus.Caption := Format('重新过滤（规则 + 反馈）：保留 %d / 召回 %d 条 · 类型：%s',
     [Kept, Length(FRawItems), IntentLabels[IntentIdx]]);
+  if FStatus.ResultTypeSummary <> '' then
+    LblFilterStatus.Caption := LblFilterStatus.Caption + ' · 形态：' + FStatus.ResultTypeSummary;
   SetStatus(Format('重新过滤完成：保留 %d 条（召回 %d 条）', [Kept, Length(FRawItems)]));
   if (not FStatus.AnswerByAi) or (FStatus.AnswerErr <> '') then
   begin
-    MemoAnswer.Text := BuildRuleAnswer(FRawQuery, IntentIdx, FShown, K) +
+    MemoAnswer.Text := '';
+    if FStatus.AgentSummary <> '' then
+      MemoAnswer.Text := '【Agent 决策】' + FStatus.AgentSummary + #13#10#13#10;
+    MemoAnswer.Text := MemoAnswer.Text + BuildRuleAnswer(FRawQuery, IntentIdx, FAllShown, K) +
       #13#10#13#10 + '—— 已按当前过滤条件重新生成规则摘要';
     MemoAnswer.SelStart := 0;
     MemoAnswer.SelLength := 0;
@@ -1723,6 +1862,44 @@ begin
   if FSyncingUi then Exit;
   SyncCfgFromUi;
   SetStatus('计算源已切换为：' + ProviderName(FCfg.Provider) + '（下次搜索生效）');
+end;
+
+procedure TSearchMainForm.ChkAgentAutoChange(Sender: TObject);
+begin
+  if FSyncingUi then Exit;
+  UpdateAgentModeUi;
+  SyncCfgFromUi;
+  if not FSmokeMode then
+    try
+      SaveConfig(FCfg);
+    except
+    end;
+  if FCfg.UseAgent then
+    SetStatus('Agent 自动规划已开启：你只输入需求，Agent 自动选源、改写与过滤')
+  else
+    SetStatus('已切回手动模式：可自行选择类型与来源');
+end;
+
+procedure TSearchMainForm.ComboKindChange(Sender: TObject);
+var
+  KindLabel: string;
+begin
+  if FSyncingUi then Exit;
+  if FHasResult and (FPipeline = nil) then
+  begin
+    ApplyKindFilter;
+    if Length(FShown) = 0 then
+    begin
+      if Length(FAllShown) > 0 then
+        SetEmptyState('当前形态筛选下没有结果',
+          '把过滤条里的「形态」改为“全部类型”，或调整包含词 / 最低分后再重新过滤。')
+      else
+        SetEmptyState('没有可展示的结果', '请先开始一次搜索，或放宽过滤条件后点击「重新过滤」。');
+    end;
+    if SelectedKindKey = '' then KindLabel := '全部类型'
+    else KindLabel := ResultTypeLabelForKey(SelectedKindKey);
+    SetStatus(Format('形态筛选：%s · 显示 %d / %d 条', [KindLabel, Length(FShown), Length(FAllShown)]));
+  end;
 end;
 
 procedure TSearchMainForm.FilterControlChange(Sender: TObject);
@@ -1840,16 +2017,19 @@ end;
 procedure TSearchMainForm.BtnGuideClick(Sender: TObject);
 const
   HELP_TEXT =
-    'ZSearch Studio 使用步骤：' + #13#10 +
-    '1. 在搜索框写清你要什么（信息、文档、文件、电影、视频或软件），按 Enter；' + #13#10 +
-    '2. 「类型」可自动识别或手动指定；「站点」可填域名做站内深搜；' + #13#10 +
-    '3. 左侧勾选要用的搜索插件：必应、360、夸克、百度、DuckDuckGo、GitHub、arXiv、HN、StackOverflow、' +
-    'LimeTorrents、磁力镜像、百度图片、必应图片、百度识图；' + #13#10 +
-    '4. AI 找图：点击搜索框右侧「AI 找图」选择照片，本地视觉模型会把图片拆成主体、场景、文字与检索式，' +
-    '然后同时搜索网页、图片与百度识图相似结果；' + #13#10 +
-    '5. 在结果卡片列表选中一张卡片看「结果详情」，双击打开链接；用「有用 + / 不相关 -」教会过滤器；' + #13#10 +
-    '6. 过滤条可改必须包含、排除词、最低分、抓页数；点「重新过滤」立即重排，无需重新联网。' + #13#10 +
-    '计算源在「设置」里切换：本地模型（LM Studio）、DeepSeek API 或纯规则模式；视觉模型地址与模型名也在设置里配置。';
+    'ZSearch Studio 1.2 使用步骤：' + #13#10 +
+    '1. 保持「Agent 自动规划」勾选，只在输入条写清你要什么（文档、文件、清单、电影、软件或图片），按 Enter；' +
+    'Agent 会自动决定搜索哪些来源、怎样改写检索式、抓取哪些页面，你不需要逐个勾选引擎；' + #13#10 +
+    '2. 左侧「Agent 来源池」可排除不想用的来源；想手工指定类型或来源时，取消勾选「Agent 自动规划」即可；' +
+    '「站点」可填域名做站内深搜，Agent 会追加 site: 限定并抓取首页与 sitemap；' + #13#10 +
+    '3. Agent 会在「运行日志」里展示规划理由、检索步骤、来源调用、补充检索、抓取与二次过滤全过程；' + #13#10 +
+    '4. 结果按形态标注：文档 / 文件 / 纯文本 / URL / 列表 / 图片 / 视频 / 磁力 / 代码 / 论文 / 网页；' +
+    '过滤条「形态」可只看某一种结果，查询与过滤条件会保留；' + #13#10 +
+    '5. 选中卡片可看「结果详情」（含内容类型与查看建议），双击打开链接；「复制正文」可复制摘录/摘要用于整理；' +
+    '「有用 + / 不相关 -」教过滤器；' + #13#10 +
+    '6. AI 找图：点击搜索框右侧「AI 找图」选择照片，本地视觉模型会把图片拆成主体、场景、文字与检索式，' +
+    '再同时搜索网页、图片与百度识图相似结果；' + #13#10 +
+    '7. 计算源在「设置」里切换：本地模型（LM Studio / Z-AgentHub 运行环境）、DeepSeek API 或纯规则模式。';
 begin
   MessageDlg('使用说明', HELP_TEXT, mtInformation, [mbOK], 0);
 end;
@@ -1962,6 +2142,28 @@ begin
   SetStatus('已复制 magnet 链接到剪贴板（infohash ' + It.InfoHash + '）');
 end;
 
+procedure TSearchMainForm.BtnCopyTextClick(Sender: TObject);
+var
+  It: TSearchItem;
+  Txt: string;
+begin
+  if not SelectedItem(It) then
+  begin
+    SetStatus('请先在结果列表中选中一张结果卡片');
+    Exit;
+  end;
+  Txt := Trim(It.Excerpt);
+  if Txt = '' then Txt := Trim(It.Snippet);
+  if Txt = '' then Txt := Trim(It.Title);
+  if Txt = '' then
+  begin
+    SetStatus('这条结果没有可复制的正文内容');
+    Exit;
+  end;
+  Clipboard.AsText := Txt;
+  SetStatus('已复制正文内容到剪贴板（' + IntToStr(Length(Txt)) + ' 字符）');
+end;
+
 function TSearchMainForm.BuildReport: string;
 var
   L: TStringList;
@@ -1971,18 +2173,41 @@ var
 begin
   L := TStringList.Create;
   try
+    if Length(FAllShown) = 0 then FAllShown := Copy(FShown);
     L.Add('# ZSearch Studio 搜索报告');
     L.Add('');
     L.Add('- 生成时间：' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now));
     L.Add('- 搜索需求：' + FRawQuery);
     L.Add('- 结果类型：' + IntentLabels[EffectiveIntent(ComboIntent.ItemIndex, FRawQuery)]);
     L.Add('- 计算源：' + ProviderName(FCfg.Provider));
+    if FStatus.AgentMode then
+    begin
+      L.Add('- 搜索模式：Agent 自动规划（' + FStatus.AgentPlanner + '）');
+      L.Add('- Agent 决策：' + FStatus.AgentSummary);
+      if FStatus.AgentRationale <> '' then L.Add('- Agent 理由：' + FStatus.AgentRationale);
+      if Length(FStatus.AgentSteps) > 0 then
+      begin
+        L.Add('- Agent 检索步骤：');
+        for I := 0 to High(FStatus.AgentSteps) do
+          L.Add('  - ' + FStatus.AgentSteps[I]);
+      end;
+    end
+    else
+      L.Add('- 搜索模式：手动/改写多引擎');
+    if Length(FStatus.ResultTypes) > 0 then
+      L.Add('- 期望结果形态：' + RequestedTypesText(FStatus.ResultTypes));
     if FStatus.ImageMode then
     begin
       L.Add('- 搜索模式：AI 找图（视觉模型拆图 + 多引擎 + 以图搜图）');
       L.Add('- 识图分析：' + WsCollapse(FStatus.ImageAnalysis));
     end;
-    L.Add('- 召回 ' + IntToStr(Length(FRawItems)) + ' 条，过滤保留 ' + IntToStr(CountMatched(FShown)) + ' 条');
+    if Length(FAllShown) > 0 then
+    begin
+      L.Add('- 结果形态统计：' + IfThen(FStatus.ResultTypeSummary <> '', FStatus.ResultTypeSummary, TypeCountsOf(FAllShown, True)));
+      L.Add('- 召回 ' + IntToStr(Length(FRawItems)) + ' 条，过滤保留 ' + IntToStr(CountMatched(FAllShown)) + ' 条');
+    end
+    else
+      L.Add('- 召回 ' + IntToStr(Length(FRawItems)) + ' 条，过滤保留 ' + IntToStr(CountMatched(FShown)) + ' 条');
     L.Add('- 引擎统计：');
     for I := 0 to High(FStatus.EngineStats) do
       L.Add('  - ' + FStatus.EngineStats[I]);
@@ -1994,12 +2219,14 @@ begin
     L.Add('## 高相关结果');
     L.Add('');
     N := 0;
-    for I := 0 to High(FShown) do
+    for I := 0 to High(FAllShown) do
     begin
-      It := FShown[I];
+      It := FAllShown[I];
       if not It.Matched then Continue;
       Inc(N);
-      L.Add(Format('%d. **%s** — %s（得分 %.2f）', [N, It.Title, EngineLabel(It.Engine), It.Score]));
+      EnsureItemResultType(It);
+      L.Add(Format('%d. **%s** — %s｜%s（得分 %.2f）',
+        [N, It.Title, It.ResultTypeLabel, EngineLabel(It.Engine), It.Score]));
       L.Add('   - 链接：' + It.Url);
       if It.ThumbUrl <> '' then L.Add('   - 图片直链：' + It.ThumbUrl);
       if It.Magnet <> '' then L.Add('   - 磁力：' + It.Magnet);
@@ -2015,12 +2242,13 @@ begin
     L.Add('## 被过滤的结果');
     L.Add('');
     N := 0;
-    for I := 0 to High(FShown) do
+    for I := 0 to High(FAllShown) do
     begin
-      It := FShown[I];
+      It := FAllShown[I];
       if It.Matched then Continue;
       Inc(N);
-      L.Add('- ' + It.Title + ' — ' + It.Url);
+      EnsureItemResultType(It);
+      L.Add('- [' + It.ResultTypeLabel + '] ' + It.Title + ' — ' + It.Url);
       L.Add('  - 原因：' + It.BlockReason);
     end;
     if N = 0 then L.Add('（无）');
@@ -2080,6 +2308,7 @@ begin
   Result.Size := Size;
   Result.Excerpt := Excerpt;
   Result.CrawlNote := Crawl;
+  EnsureItemResultType(Result);
 end;
 
 procedure TSearchMainForm.LoadDemoData;
@@ -2092,8 +2321,8 @@ begin
     'github', 'api', '信息 / 资料', 0.91, True, '整句命中；词覆盖 4/4；开放API来源；', '', '', '',
     'Z-AgentHub 提供 MCP 网关、Relay 与 AI 搜索子系统，支持多引擎聚合与引用回答。',
     '正文 5120 字，8 段，BM25 摘录 18ms');
-  Items[1] := DemoItem('AI 搜索工具怎么选？2026 年开源方案对比',
-    'https://example.org/ai-search-2026', '对比开源 AI 搜索工具的多引擎召回、磁力与结果过滤能力，适合个人自建搜索器。',
+  Items[1] := DemoItem('2026 开源 AI 搜索工具清单（10 款对比合集）',
+    'https://example.org/ai-search-2026-list', '列表清单：对比开源 AI 搜索工具的多引擎召回、磁力与结果过滤能力，附项目链接与推荐理由。',
     'bing', 'web', '信息 / 资料', 0.86, True, '整句命中；词覆盖 3/4；', '', '', '',
     '个人 AI 搜索器通常由查询改写、多路召回、正文抽取、过滤排序和带引用回答五段组成。',
     '正文 3860 字，6 段，BM25 摘录 22ms');
@@ -2114,7 +2343,8 @@ begin
   Items[5] := DemoItem('某网盘资源打包下载（已失效）',
     'https://example.org/pan/old-link', '网盘链接已过期。',
     'quark', 'web', '信息 / 资料', 0.02, False, '得分 0.02 低于阈值 0.15', '', '', '', '', '');
-  FShown := Items;
+  FAllShown := Copy(Items);
+  FShown := Copy(Items);
   FRawItems := Copy(Items);
   FRawQuery := '开源 AI 搜索工具 磁力';
   FLastQuery := FRawQuery;
@@ -2127,10 +2357,13 @@ begin
     ComboFetchTopN.ItemIndex := ComboFetchTopN.Items.IndexOf('4');
     ChkAiFilter.Checked := True;
     ChkFeedback.Checked := True;
+    ChkAgentAuto.Checked := True;
     ComboIntent.ItemIndex := 0;
+    ComboKind.ItemIndex := 0;
   finally
     FSyncingUi := False;
   end;
+  UpdateAgentModeUi;
   UpdateQueryHint;
   RefreshFilterHints;
   FHasResult := True;
@@ -2139,13 +2372,29 @@ begin
   FStatus.TotalRaw := 6;
   FStatus.KeptCount := 4;
   FStatus.ElapsedMs := 3200;
+  FStatus.IntentIdx := 1;
+  FStatus.AgentMode := True;
+  FStatus.AgentPlanner := '演示';
+  FStatus.AgentSummary := '意图 信息 · 调度 必应/360搜索/GitHub/LimeTorrents · 3 条检索式 · 抓取 4 页 · 输出 文档/列表/代码/磁力';
+  FStatus.AgentRationale := '混合文档、清单、代码与磁力需求，分配网页、代码与磁力来源并准备补充检索。';
+  SetLength(FStatus.ResultTypes, 4);
+  FStatus.ResultTypes[0] := 'document';
+  FStatus.ResultTypes[1] := 'list';
+  FStatus.ResultTypes[2] := 'code';
+  FStatus.ResultTypes[3] := 'magnet';
+  FStatus.ResultTypeSummary := TypeCountsOf(Items, True);
+  SetLength(FStatus.AgentSteps, 3);
+  FStatus.AgentSteps[0] := '[必应/360搜索/GitHub/LimeTorrents] 开源 AI 搜索工具 磁力';
+  FStatus.AgentSteps[1] := '[GitHub/必应] 开源 AI 搜索工具 GitHub 开源';
+  FStatus.AgentSteps[2] := '[LimeTorrents/磁力镜像/必应] 开源 AI 搜索工具 磁力 种子 下载';
   SetLength(FStatus.EngineStats, 4);
   FStatus.EngineStats[0] := '必应：8 条 · 820ms';
   FStatus.EngineStats[1] := '360搜索：8 条 · 640ms';
   FStatus.EngineStats[2] := 'GitHub：8 条 · 410ms';
   FStatus.EngineStats[3] := 'LimeTorrents：6 条 · 1580ms';
   FStatus.AnswerByAi := True;
-  FStatus.Answer := '（演示数据）根据以上资料：个人 AI 搜索器一般由查询改写、多引擎召回、正文抓取、反馈过滤与带引用回答五段组成 [1][2]。' + #13#10 +
+  FStatus.Answer := '【Agent 决策】' + FStatus.AgentSummary + #13#10#13#10 +
+    '（演示数据）根据以上资料：个人 AI 搜索器一般由查询改写、多引擎召回、正文抓取、反馈过滤与带引用回答五段组成 [1][2]。' + #13#10 +
     '- 支持本地模型与 DeepSeek 双计算源，可按需切换或退化为纯规则模式 [1][3]。' + #13#10 +
     '- 反馈信息过滤器包含必须词、排除词、最低分、AI 二次判定与反馈学习 [2][3]。' + #13#10 +
     '- 磁力类需求可在检索结果中直接提取 magnet 链接 [4]。';
@@ -2157,17 +2406,24 @@ begin
     FSyncingUi := False;
   end;
   MemoAnswer.Text := FStatus.Answer;
-  MemoLog.Text := '开始搜索：' + FRawQuery + #13#10 +
-    '期望类型：信息 / 资料；计算源：本地模型（LM Studio）' + #13#10 +
-    'AI 改写得到 2 条互补检索式：' + #13#10 + '  · open source ai search tool' + #13#10 +
+  MemoLog.Text := 'Agent 模式：由 Agent 自动决定搜索来源、检索式与结果类型' + #13#10 +
+    'Agent 规划：规则型规划（AI 未产出可用计划或计算源关闭）' + #13#10 +
+    'Agent 决策：' + FStatus.AgentSummary + #13#10 +
+    '  · [必应/360搜索/GitHub/LimeTorrents] 开源 AI 搜索工具 磁力' + #13#10 +
+    '  · [GitHub/必应] 开源 AI 搜索工具 GitHub 开源' + #13#10 +
+    'Agent 复盘：首轮原始结果 6 条，缺少 文档，准备补充检索' + #13#10 +
+    '  · 补充 [必应/LimeTorrents/磁力镜像] 开源 AI 搜索工具 磁力 种子 下载' + #13#10 +
     '  [必应] 必应：8 条 · 820ms' + #13#10 + '  [360搜索] 360搜索：8 条 · 640ms' + #13#10 +
     '  [GitHub] GitHub：8 条 · 410ms' + #13#10 + '  [LimeTorrents] LimeTorrents：6 条 · 1580ms' + #13#10 +
     '原始召回 6 条（演示数据）' + #13#10 + '规则过滤：保留 4 / 6' + #13#10 +
-    'AI 二次判定完成：共复核 4 条，保留 4 条' + #13#10 + '完成：耗时 3.2 秒，原始 6 条，保留 4 条';
-  LblFilterStatus.Caption := '过滤：保留 4 / 召回 6 条 · 类型：信息 / 资料 · 3 个检索式 · 用时 3.2 秒';
+    'AI 二次判定完成：共复核 4 条，保留 4 条' + #13#10 +
+    '结果形态：' + FStatus.ResultTypeSummary + #13#10 +
+    '完成：耗时 3.2 秒，原始 6 条，保留 4 条';
+  LblFilterStatus.Caption := '过滤：保留 4 / 召回 6 条 · 类型：信息 / 资料 · 3 个检索式 · 用时 3.2 秒 · 形态：' +
+    FStatus.ResultTypeSummary;
   LblPhase.Caption := '完成';
   ProgressSearch.Position := 100;
-  SetStatus('演示数据已加载：4 条保留 / 6 条召回');
+  SetStatus('演示数据已加载：4 条保留 / 6 条召回（Agent 自动规划）');
   UpdateDetail(0);
   ListResults.ItemIndex := 0;
   ListResults.Invalidate;
@@ -2180,6 +2436,10 @@ var
   Ok: Boolean;
   ThemeBefore: string;
   AR: TAnalyzeResult;
+  DummyCfg: TSearchConfig;
+  Plan: TAgentPlan;
+  PErr: string;
+  Pool: TStringArray;
 begin
   if FSmokeChecks = nil then FSmokeChecks := TStringList.Create;
   FSmokeChecks.Clear;
@@ -2202,6 +2462,42 @@ begin
   CheckMark(Pos('来源', MemoDetail.Text) > 0, 'detail memo filled');
   CheckMark(Pos('演示数据', MemoAnswer.Text) > 0, 'answer memo filled');
   CheckMark(Pos('完成：', MemoLog.Text) > 0, 'log memo filled');
+
+  { 1.2 Agent UI / parser / type classification checks (offline) }
+  CheckMark((ChkAgentAuto <> nil) and ChkAgentAuto.Checked and (BtnCopyText <> nil),
+    'agent auto toggle and copy-text button exist');
+  CheckMark((ComboKind <> nil) and (ComboKind.Items.Count = RESULT_TYPE_COUNT + 1),
+    'result type filter has all + 11 types');
+  CheckMark(Pos('【Agent 决策】', MemoAnswer.Text) > 0, 'demo answer shows agent decision');
+  CheckMark((FStatus.ResultTypeSummary <> '') and (Pos('文档', FStatus.ResultTypeSummary) > 0) and
+    (Pos('列表', FStatus.ResultTypeSummary) > 0) and (Pos('代码', FStatus.ResultTypeSummary) > 0) and
+    (Pos('磁力', FStatus.ResultTypeSummary) > 0), 'demo result shapes summarized');
+  CheckMark((Length(FShown) > 0) and (FShown[0].ResultTypeLabel <> '') and
+    (Pos('内容类型', MemoDetail.Text) > 0) and (Pos('查看建议', MemoDetail.Text) > 0),
+    'result cards carry type labels and detail view hints');
+  CheckMark((TypeIndex('document') = 0) and (ResultTypeLabelForKey('magnet') = '磁力') and
+    (Pos('文档', RequestedTypesText(RequestedTypesForQuery('找一份 PDF 规范文档'))) > 0),
+    'result type helpers work');
+
+  DummyCfg := DefaultConfig;
+  DummyCfg.Provider := mpOff;
+  DummyCfg.UseAgent := True;
+  Pool := Copy(DummyCfg.Engines);
+  PErr := '';
+  CheckMark(PlanAgentSearch(DummyCfg, '找一部电影的 4K 磁力', '', Pool, Plan, PErr) and
+    (Plan.Planner = 'rules') and (Length(Plan.Steps) > 0) and (Length(Plan.Engines) > 0) and
+    (Pos('磁力', RequestedTypesText(Plan.ResultTypes)) > 0),
+    'agent rule planner builds movie/magnet plan');
+  PErr := '';
+  CheckMark(ParseAgentPlanJson(DummyCfg, '开源 AI 搜索工具 文档', '', Pool,
+    '{"intent":"doc","result_types":["document","url"],"rationale":"test plan","fetch_top_n":5,"site":"",' +
+    '"steps":[{"query":"open source ai search tool","engines":["bing","github"],"purpose":"web"},' +
+    '{"query":"open source ai search tool pdf","engines":["bing"],"purpose":"doc"}],' +
+    '"fallback_steps":[{"query":"open source ai search tool filetype:pdf","engines":["bing"],"purpose":"fb"}]}',
+    Plan, PErr) and (Plan.Planner = 'ai') and (Length(Plan.Steps) = 3) and
+    (Length(Plan.FallbackSteps) = 1) and (Plan.ResultTypes[0] = 'document') and
+    (Plan.FetchTopN = 5) and (Plan.Steps[0].Query = '开源 AI 搜索工具 文档'),
+    'agent LLM plan JSON parses and keeps original query');
 
   { offline tests for image analysis parser and preview state }
   CheckMark(ParseVisionAnalysis(
@@ -2247,6 +2543,24 @@ begin
   RefreshFilterHints;
   DoRefilter;
   CheckMark(CountMatched(FShown) = Before, 'refilter restores matched count');
+
+  FSyncingUi := True;
+  try
+    ComboKind.ItemIndex := ComboKind.Items.IndexOf('文档');
+  finally
+    FSyncingUi := False;
+  end;
+  ApplyKindFilter;
+  CheckMark((Length(FShown) = 1) and (CountMatched(FShown) = 1) and (FShown[0].ResultType = 'document'),
+    'result type filter isolates document');
+  FSyncingUi := True;
+  try
+    ComboKind.ItemIndex := 0;
+  finally
+    FSyncingUi := False;
+  end;
+  ApplyKindFilter;
+  CheckMark(Length(FShown) = 6, 'result type filter reset restores all');
 
   { tabs }
   MainPages.ActivePage := TabDetail;
