@@ -1,0 +1,130 @@
+object LauncherForm: TLauncherForm
+  Left = 200
+  Height = 520
+  Top = 120
+  Width = 760
+  Caption = 'ZSearch Studio · 本地搜索环境引导'
+  ClientHeight = 520
+  ClientWidth = 760
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  Color = clWhite
+  Constraints.MinHeight = 480
+  Constraints.MinWidth = 700
+  Font.Height = -16
+  Font.Name = 'Microsoft YaHei UI'
+  Position = poScreenCenter
+  LCLVersion = '4.8.0.0'
+  object HeaderPanel: TPanel
+    Left = 0
+    Height = 92
+    Top = 0
+    Width = 760
+    Align = alTop
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object LblTitle: TLabel
+      Left = 24
+      Height = 36
+      Top = 16
+      Width = 300
+      Caption = 'ZSearch Studio'
+      Font.Height = -26
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object LblSubtitle: TLabel
+      Left = 24
+      Height = 22
+      Top = 56
+      Width = 620
+      Caption = '首次启动：自动部署内置 Z-AgentHub、下载本地模型并加载，随后打开搜索工具'
+      Font.Height = -15
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      WordWrap = True
+    end
+  end
+  object LblStatus: TLabel
+    Left = 24
+    Height = 26
+    Top = 108
+    Width = 700
+    Caption = '正在准备运行环境…'
+    Font.Height = -18
+    Font.Name = 'Microsoft YaHei UI'
+    Font.Style = [fsBold]
+    ParentFont = False
+  end
+  object ProgressBar: TProgressBar
+    Left = 24
+    Height = 22
+    Top = 142
+    Width = 712
+    Anchors = [akLeft, akTop, akRight]
+    BarShowText = True
+    Max = 100
+    Min = 0
+    Position = 0
+    TabOrder = 1
+  end
+  object MemoLog: TMemo
+    Left = 24
+    Height = 266
+    Top = 180
+    Width = 712
+    Anchors = [akLeft, akTop, akRight, akBottom]
+    Color = clBtnFace
+    Font.Height = -15
+    Font.Name = 'Consolas'
+    ParentFont = False
+    ReadOnly = True
+    ScrollBars = ssBoth
+    TabOrder = 2
+    WordWrap = False
+  end
+  object BtnOpenDir: TButton
+    Left = 24
+    Height = 40
+    Top = 462
+    Width = 150
+    Anchors = [akLeft, akBottom]
+    Caption = '打开安装目录'
+    Font.Height = -16
+    Font.Name = 'Microsoft YaHei UI'
+    OnClick = BtnOpenDirClick
+    ParentFont = False
+    TabOrder = 4
+  end
+  object BtnRetry: TButton
+    Left = 420
+    Height = 40
+    Top = 462
+    Width = 150
+    Anchors = [akRight, akBottom]
+    Caption = '重新检查'
+    Enabled = False
+    Font.Height = -16
+    Font.Name = 'Microsoft YaHei UI'
+    OnClick = BtnRetryClick
+    ParentFont = False
+    TabOrder = 5
+  end
+  object BtnExit: TButton
+    Left = 586
+    Height = 40
+    Top = 462
+    Width = 150
+    Anchors = [akRight, akBottom]
+    Caption = '退出'
+    Font.Height = -16
+    Font.Name = 'Microsoft YaHei UI'
+    OnClick = BtnExitClick
+    ParentFont = False
+    TabOrder = 6
+  end
+end
