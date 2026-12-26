@@ -1,4 +1,4 @@
-﻿# ZSearch Studio 安装脚本（UTF-8 without BOM）
+﻿# ZSearch Studio 安装脚本（UTF-8 with BOM）
 param(
     [string]$InstallDir = "",
     [switch]$NoLaunch,
@@ -31,6 +31,9 @@ if (-not (Test-Path $Launcher)) {
     Write-Host "安装失败：未找到 $Launcher"
     exit 4
 }
+$BrandIcon = Join-Path $InstallDir "assets\branding\zsearch-studio.ico"
+if (-not (Test-Path $BrandIcon)) { $BrandIcon = $Launcher }
+$ManualPdf = Join-Path $InstallDir "docs\USER_MANUAL_zh.pdf"
 
 if (-not $NoShortcuts) {
     try {
@@ -41,14 +44,24 @@ if (-not $NoShortcuts) {
             $lnk = $shell.CreateShortcut($lnkPath)
             $lnk.TargetPath = $Launcher
             $lnk.WorkingDirectory = $InstallDir
-            $lnk.IconLocation = Join-Path $InstallDir "app\zsearch.exe,0"
+            $lnk.IconLocation = "$BrandIcon,0"
             $lnk.Description = "ZSearch Studio · 本地 AI 深度搜索工具"
             $lnk.Save()
+        }
+        if (Test-Path $ManualPdf) {
+            $manualLnk = $shell.CreateShortcut((Join-Path $startDir "ZSearch Studio 使用手册.lnk"))
+            $manualLnk.TargetPath = $ManualPdf
+            $manualLnk.WorkingDirectory = $InstallDir
+            $manualLnk.IconLocation = "$BrandIcon,0"
+            $manualLnk.Description = "ZSearch Studio 使用手册（PDF）"
+            $manualLnk.Save()
         }
         $uninstall = $shell.CreateShortcut((Join-Path $startDir "卸载 ZSearch Studio.lnk"))
         $uninstall.TargetPath = "powershell.exe"
         $uninstall.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $InstallDir 'uninstall.ps1')`""
         $uninstall.WorkingDirectory = $InstallDir
+        $uninstall.IconLocation = "$BrandIcon,0"
+        $uninstall.Description = "卸载 ZSearch Studio"
         $uninstall.Save()
     } catch {
         Write-Host "创建快捷方式失败（不影响安装）：$($_.Exception.Message)"
@@ -59,9 +72,12 @@ try {
     $reg = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZSearchStudio"
     New-Item -Path $reg -Force | Out-Null
     New-ItemProperty -Path $reg -Name DisplayName -Value "ZSearch Studio" -PropertyType String -Force | Out-Null
-    New-ItemProperty -Path $reg -Name DisplayVersion -Value "1.2.0" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $reg -Name DisplayVersion -Value "1.2.1" -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $reg -Name Publisher -Value "Z-Studio" -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $reg -Name InstallLocation -Value $InstallDir -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $reg -Name DisplayIcon -Value "$BrandIcon,0" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $reg -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty -Path $reg -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null
     New-ItemProperty -Path $reg -Name UninstallString -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $InstallDir 'uninstall.ps1')`"" -PropertyType String -Force | Out-Null
 } catch {
     Write-Host "写入卸载注册表项失败（不影响安装）：$($_.Exception.Message)"

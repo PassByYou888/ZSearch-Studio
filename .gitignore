@@ -1,4 +1,5 @@
 bin/
+build/
 src/build/
 launcher/build/
 dist/

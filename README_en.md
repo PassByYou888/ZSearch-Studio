@@ -1,10 +1,11 @@
-# ZSearch Studio 1.2
+# ZSearch Studio 1.2.1
 > Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
 
 **A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI, 14 self-built search plugins, an Agent that autonomously plans sources and queries, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
 
 ## What this repository is for
 
+- **Brand icon and bundled manual (1.2.1)**: code-drawn standalone icon set (multi-size `.ico` 16–256 + 512 PNG) embedded into the main and launcher executables at compile time; Start Menu, Desktop, uninstall entry and Apps & Features all show the brand icon; the installer bundles `docs\USER_MANUAL_zh.pdf`, promo images in `assets\branding\`, and a Start Menu manual shortcut.
 - **Agent auto search (1.2 headline)**: type what you want and leave "Agent 自动规划" checked; a local or DeepSeek model acts as the Agent — it detects the intent and expected result types, picks which plugins to query, writes the query variants, reviews coverage after round one, runs supplementary retrieval when needed, fetches pages, filters, and composes a cited answer.
 - **Diverse result shapes**: every result is classified as document, file, plain text, URL, list, image, video, magnet, code, paper or web page (11 types). Cards and detail show a content-type badge and a viewing hint; the toolbar filter can narrow by type; the answer is organized appropriately (named list with links, checklist, conclusion), keeping `[n]` citations.
 - **Deep retrieval that takes another route when the first attempt fails**: the desktop app bundles 14 self-built plugins — Bing, 360, Quark, Baidu, DuckDuckGo (optional), GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents, magnet meta, Baidu Images, Bing Images and Baidu Shitu (reverse image search). It supports site-scoped deep search, query rewriting and multiple variants.
@@ -40,7 +41,7 @@ src/zsearch.lpi       Main project; launcher/zsearch.launcher.lpi is the launche
 
 ### Installer
 
-1. Download `ZSearchStudio-Setup-1.2.0.exe` from Releases and run it (installs per user by default).
+1. Download `ZSearchStudio-Setup-1.2.1.exe` from Releases and run it (installs per user by default).
 2. Launch **ZSearch Studio** from Start Menu or Desktop: the launcher deploys the bundled Z-AgentHub, checks/downloads the local text model (~4.0 GB) and vision model (~2.5 GB + 0.8 GB projector, resumable), starts local inference and writes config.
 3. The main window opens when ready. Type a request to search, or click **AI 找图** and choose an image. First launch needs network; afterwards local inference is offline-capable (search engines and page fetching still need network).
 
@@ -55,7 +56,7 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 ```powershell
 # Build Windows installer (needs 7-Zip, embedded Python zip and a llama.cpp Windows directory)
 powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
-  -Version 1.2.0 `
+  -Version 1.2.1 `
   -PythonZip tools\.cache\python-3.12.9-embed-amd64.zip `
   -LlamaDir tools\.cache\llama-cpu `
   -SfxModule tools\cache\7zS.sfx
@@ -91,11 +92,19 @@ The desktop executable also accepts headless flags: `--cli --query="..." --provi
 
 ## Status & boundaries
 
-- Verified 1.2.0 on Windows x64 with Lazarus 4.8 / FPC 3.2.2: full build, `--selftest` 48/48 PASS, `--smoke` 33/33 PASS; live local-model Agent search (`qwen3-4b-instruct-2507`) planned GitHub/Stack Overflow/Baidu/360 sources, reviewed missing document coverage, ran a supplementary step and returned code/document/web items with a cited answer; live UI Agent run for a 2024 sci-fi 4K magnet request scheduled LimeTorrents/magnet meta, auto-planned a follow-up, and rendered type filters and viewing hints. The 1.1 local vision AI image search record (about 3 s analysis, about 13 s end-to-end) still applies.
+- Verified 1.2.1 on Windows x64: compile-time icon/version resources, installer SFX icon, shortcut icons and registry `DisplayIcon`, bundled PDF manual and promo assets; the 1.2.0 records below still apply (48/48 selftest, 33/33 smoke, live local-model Agent and AI image search). Originally verified 1.2.0 on Windows x64 with Lazarus 4.8 / FPC 3.2.2: full build, `--selftest` 48/48 PASS, `--smoke` 33/33 PASS; live local-model Agent search (`qwen3-4b-instruct-2507`) planned GitHub/Stack Overflow/Baidu/360 sources, reviewed missing document coverage, ran a supplementary step and returned code/document/web items with a cited answer; live UI Agent run for a 2024 sci-fi 4K magnet request scheduled LimeTorrents/magnet meta, auto-planned a follow-up, and rendered type filters and viewing hints. The 1.1 local vision AI image search record (about 3 s analysis, about 13 s end-to-end) still applies.
 - Cross-platform: written in Lazarus/FPC but only tested on Windows x64; Linux/macOS untested.
 - Baidu web and some magnet mirrors may hit verification walls; a failing engine is logged without blocking others.
 - Answer quality depends on the chosen local model and RAM/VRAM; GPU acceleration requires a llama.cpp build with Vulkan/CUDA, while the installer ships the CPU build by default.
 - The project does not bypass laws or platform restrictions; it performs aggregation, query variants, page fetching, image search and local filtering. Follow target-site terms and local laws.
+
+## User manual and brand assets
+
+- Manual: Chinese PDF [docs/USER_MANUAL_zh.pdf](docs/USER_MANUAL_zh.pdf) · editable HTML [docs/USER_MANUAL_zh.html](docs/USER_MANUAL_zh.html) · Markdown [docs/USER_MANUAL_zh.md](docs/USER_MANUAL_zh.md)
+- Brand icons are drawn purely in code by `tools/make_brand_assets.py` (Pillow + numpy, no AI image model): `assets/branding/zsearch-studio.ico`, `zsearch-studio-512.png`, `zsearch-studio-256.png` and an icon size sheet.
+- Compile-time embedding: `tools/build_resources.ps1` runs `windres` to build `src/zsearch.res` (icon + VERSIONINFO) and `launcher/zsearch.launcher.res` (icon + manifest + VERSIONINFO), linked into the executables via `{$R}`.
+- Installer branding: `tools/build_installer.ps1 -Rcedit <rcedit-x64.exe>` stamps the icon/version info onto the 7z SFX module; `installer/install.ps1` sets shortcut icons and registry `DisplayIcon` and adds a Start Menu manual shortcut.
+- Promo images: `assets/branding/zsearch-studio-hero-1600x900.png`, `assets/branding/zsearch-studio-promo-1200x630.png`.
 
 ## Screenshots
 

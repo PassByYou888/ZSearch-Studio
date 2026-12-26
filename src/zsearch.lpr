@@ -10,6 +10,8 @@ program ZSearchStudio;
 
 {$mode objfpc}{$H+}
 
+{$R 'zsearch.res'}
+
 uses
   {$IFDEF UNIX}
   cthreads,
