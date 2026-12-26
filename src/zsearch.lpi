@@ -111,6 +111,10 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="zsearch.agent.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="zsearch.llm.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

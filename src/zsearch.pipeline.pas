@@ -11,7 +11,7 @@ interface
 
 uses
   SysUtils, Classes, SyncObjs, Math, StrUtils, LazUTF8, RegExpr,
-  ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter, ZSearch.Image;
+  ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter, ZSearch.Image, ZSearch.Agent;
 
 type
   TCrawlCand = record
@@ -43,6 +43,13 @@ type
     ImageAnalysis: string;
     ImageKeywords: string;
     ImageQueries: TStringArray;
+    AgentMode: Boolean;
+    AgentPlanner: string;
+    AgentSummary: string;
+    AgentRationale: string;
+    AgentSteps: TStringArray;
+    ResultTypes: TStringArray;
+    ResultTypeSummary: string;
   end;
 
   TSearchPipeline = class(TThread)
@@ -268,6 +275,8 @@ begin
     Result.Variants := Copy(FState.Variants);
     Result.ImageQueries := Copy(FState.ImageQueries);
     Result.Items := Copy(FState.Items);
+    Result.AgentSteps := Copy(FState.AgentSteps);
+    Result.ResultTypes := Copy(FState.ResultTypes);
   finally
     FLock.Leave;
   end;
@@ -366,10 +375,10 @@ function TSearchPipeline.DoSearch: Boolean;
 var
   T0: QWord;
   Items, Sorted_: TSearchItemArray;
-  Seen: TStringList;
-  IntentIdx, I, J, K, Limit, RawCount, Kept, VariantIdx, RankIdx: Integer;
-  Queries, Rewrites: TStringArray;
-  Q, Dom: string;
+  Seen, StatSeen: TStringList;
+  IntentIdx, I, J, K, Limit, RawCount, Kept, RankIdx: Integer;
+  Queries, Rewrites, Missing: TStringArray;
+  Q, Dom, IntentForAi, AiIntent, AgentHeader, TypeSum: string;
   Res: TSearchItemArray;
   Err, StatLine, Verdict, Reason, Ctx, Ans, AnsErr, ImagePrefixText: string;
   T1: QWord;
@@ -378,10 +387,40 @@ var
   TmpIt: TSearchItem;
   order: TList;
   Arr, ResOne: TSearchItemArray;
-  EngList: TStringArray;
   Workers: array of TEngineCallThread;
   EName: string;
   FailedEngines: TStringList;
+  Plan, FollowPlan: TAgentPlan;
+  AgentOn, PlanOk: Boolean;
+  Steps: TAgentStepArray;
+  EffSite: string;
+  EffFetch: Integer;
+
+  function EngLabels(const A: TStringArray): string;
+  var
+    X: Integer;
+  begin
+    Result := '';
+    for X := 0 to High(A) do
+    begin
+      if Result <> '' then Result := Result + '/';
+      Result := Result + EngineLabel(A[X]);
+    end;
+  end;
+
+  procedure AppendAgentStepLog(const Step: TAgentStep);
+  begin
+    FLock.Enter;
+    try
+      SetLength(FState.AgentSteps, Length(FState.AgentSteps) + 1);
+      FState.AgentSteps[High(FState.AgentSteps)] := '[' + EngLabels(Step.Engines) + '] ' + Step.Query;
+      if Step.Purpose <> '' then
+        FState.AgentSteps[High(FState.AgentSteps)] := FState.AgentSteps[High(FState.AgentSteps)] + ' — ' + Step.Purpose;
+    finally
+      FLock.Leave;
+    end;
+  end;
+
   procedure AddUnique(const Src: TSearchItemArray; RrfWeight: Double);
   var
     X: Integer;
@@ -420,6 +459,91 @@ var
     end;
   end;
 
+  procedure RunSteps(const ASteps: TAgentStepArray; Weight: Double; IsFirstRound: Boolean);
+  var
+    SI, EI, WI: Integer;
+    StepQ, EName2, Err2, StatLine2: string;
+    EList: TStringArray;
+    WWorkers: array of TEngineCallThread;
+    Res2: TSearchItemArray;
+    Dup: Boolean;
+  begin
+    for SI := 0 to High(ASteps) do
+    begin
+      if Terminated then Exit;
+      StepQ := ASteps[SI].Query;
+      if Length(ASteps) > 1 then
+        AddLog('检索步骤 ' + IntToStr(SI + 1) + '/' + IntToStr(Length(ASteps)) + '：' + StepQ);
+      EList := nil;
+      for EI := 0 to High(ASteps[SI].Engines) do
+      begin
+        EName2 := LowerCase(Trim(ASteps[SI].Engines[EI]));
+        if not EngineKnown(EName2) then Continue;
+        if (not IsFirstRound) and (FailedEngines.IndexOf(EName2) >= 0) then
+        begin
+          AddLog('  [' + EngineLabel(EName2) + '] 之前失败，跳过');
+          Continue;
+        end;
+        if FImagePath <> '' then
+        begin
+          { Image mode keeps web + image sources; skip code/paper/torrent APIs. }
+          if (EngineKind(EName2) = 'api') or (EngineKind(EName2) = 'magnet') then Continue;
+          if EName2 = 'duckduckgo' then
+          begin
+            if IsFirstRound then AddLog('  [DuckDuckGo] 图片模式跳过该引擎（国内网络不可达，避免拖慢找图）');
+            Continue;
+          end;
+          if (EName2 = 'baidu_shitu') and (not IsFirstRound) then Continue;
+        end;
+        Dup := False;
+        for WI := 0 to High(EList) do
+          if SameText(EList[WI], EName2) then Dup := True;
+        if not Dup then
+        begin
+          SetLength(EList, Length(EList) + 1);
+          EList[High(EList)] := EName2;
+        end;
+      end;
+      if Length(EList) = 0 then
+      begin
+        AddLog('  该步骤没有可用来源，跳过');
+        Continue;
+      end;
+      SetLength(WWorkers, Length(EList));
+      for WI := 0 to High(EList) do
+        WWorkers[WI] := TEngineCallThread.Create(EList[WI], StepQ, FCfg, Limit, FImagePath);
+      for WI := 0 to High(EList) do
+        WWorkers[WI].Start;
+      for WI := 0 to High(EList) do
+        WWorkers[WI].WaitFor;
+      for WI := 0 to High(EList) do
+      begin
+        Res2 := WWorkers[WI].Items;
+        Err2 := WWorkers[WI].Err;
+        StatLine2 := EngineLabel(EList[WI]) + '：' + IntToStr(Length(Res2)) + ' 条';
+        if Err2 <> '' then StatLine2 := StatLine2 + '（' + Copy(Err2, 1, 70) + '）';
+        StatLine2 := StatLine2 + ' · ' + IntToStr(WWorkers[WI].ElapsedMs) + 'ms';
+        if StatSeen.IndexOf(EList[WI]) < 0 then
+        begin
+          StatSeen.Add(EList[WI]);
+          FLock.Enter;
+          try
+            SetLength(FState.EngineStats, Length(FState.EngineStats) + 1);
+            FState.EngineStats[High(FState.EngineStats)] := StatLine2;
+          finally
+            FLock.Leave;
+          end;
+        end;
+        AddLog('  [' + EngineLabel(EList[WI]) + '] ' + StatLine2);
+        if IsFirstRound and (Length(Res2) = 0) and (Err2 <> '') then
+          FailedEngines.Add(EList[WI]);
+        AddUnique(Res2, Weight);
+        WWorkers[WI].Free;
+      end;
+      SetLength(WWorkers, 0);
+    end;
+  end;
+
 begin
   Result := False;
   T0 := GetTickCount64;
@@ -435,6 +559,15 @@ begin
   FailedEngines.CaseSensitive := False;
   Seen := TStringList.Create;
   Seen.Sorted := False;
+  StatSeen := TStringList.Create;
+  StatSeen.Sorted := False;
+  StatSeen.CaseSensitive := False;
+  Plan := Default(TAgentPlan);
+  PlanOk := False;
+  AgentOn := False;
+  EffSite := FSite;
+  EffFetch := FCfg.FetchTopN;
+  Steps := nil;
   { Use a sorted, case-insensitive list of keys with object index; dup keys handled by IndexOf }
   try
     if FQuery = '' then
@@ -454,62 +587,133 @@ begin
     FState.IntentIdx := IntentIdx;
     AddLog('开始搜索：' + FQuery);
     AddLog('期望类型：' + IntentLabels[IntentIdx] + '（' + IntentKeys[IntentIdx] + '）；计算源：' + ProviderName(FCfg.Provider));
-    SetPhase('正在改写检索式…', 5);
 
-    { 1. Query rewriting }
-    Queries := nil;
-    SetLength(Queries, 1);
-    Queries[0] := FQuery;
-    if Length(FExtraQueries) > 0 then
+    { 0. Agent planning: decide engines, query variants and wanted result types }
+    if FCfg.UseAgent and (FImagePath = '') then
     begin
-      AddLog('图片检索式（视觉模型拆解）：');
-      for I := 0 to High(FExtraQueries) do
-      begin
-        if (Trim(FExtraQueries[I]) = '') or (SameText(Trim(FExtraQueries[I]), FQuery)) then Continue;
-        if FImagePath <> '' then
+      SetPhase('Agent 正在规划检索式与搜索来源…', 5);
+      AddLog('Agent 模式：由 Agent 自动决定搜索来源、检索式与结果类型');
+      try
+        PlanOk := PlanAgentSearch(FCfg, FQuery, FSite, FCfg.Engines, Plan, Err);
+      except
+        on E: Exception do
         begin
-          if Length(Queries) >= 3 then Break;
-        end
-        else if Length(Queries) > 6 then Break;
-        SetLength(Queries, Length(Queries) + 1);
-        Queries[High(Queries)] := Trim(FExtraQueries[I]);
-        AddLog('  · ' + Trim(FExtraQueries[I]));
+          Err := E.Message;
+          PlanOk := False;
+          Plan := Default(TAgentPlan);
+        end;
+      end;
+      if PlanOk then
+      begin
+        AgentOn := True;
+        if FIntentSel > 0 then IntentIdx := EffectiveIntent(FIntentSel, FQuery)
+        else IntentIdx := Plan.IntentIdx;
+        FState.IntentIdx := IntentIdx;
+        FState.AgentMode := True;
+        FState.AgentPlanner := Plan.Planner;
+        FState.AgentSummary := BuildAgentSummary(Plan);
+        FState.AgentRationale := Plan.Rationale;
+        FState.ResultTypes := Copy(Plan.ResultTypes);
+        Steps := Copy(Plan.Steps);
+        EffSite := FSite;
+        if (EffSite = '') and (Plan.Site <> '') then EffSite := Plan.Site;
+        if FCfg.FetchTopN <= 0 then EffFetch := 0
+        else EffFetch := EnsureRange(Plan.FetchTopN, 0, 10);
+        if Plan.Planner = 'ai' then
+          AddLog('Agent 规划：AI 模型制定计划（来源池 ' + IntToStr(Length(FCfg.Engines)) + ' 个）')
+        else
+          AddLog('Agent 规划：规则型规划（AI 未产出可用计划或计算源关闭）');
+        if Plan.Rationale <> '' then AddLog('Agent 理由：' + Plan.Rationale);
+        AddLog('Agent 决策：' + FState.AgentSummary);
+        for I := 0 to High(Steps) do
+        begin
+          AppendAgentStepLog(Steps[I]);
+          AddLog('  · [' + EngLabels(Steps[I].Engines) + '] ' + Steps[I].Query +
+            IfThen(Steps[I].Purpose <> '', ' — ' + Steps[I].Purpose, ''));
+        end;
+        if Length(Plan.FallbackSteps) > 0 then
+          AddLog('Agent 预备补充检索 ' + IntToStr(Length(Plan.FallbackSteps)) + ' 条（首轮覆盖不足时启用）');
+      end
+      else
+      begin
+        AddLog('Agent 规划失败（' + Err + '），降级为常规多引擎模式');
+        PlanOk := False;
+        AgentOn := False;
+        FState.AgentMode := False;
       end;
     end;
-    if (FImagePath = '') and ChatEnabled(FCfg) and (FCfg.MaxVariants > 0) then
+
+    if not AgentOn then
     begin
-      try
-        if RewriteQuery(FCfg, FQuery, FCfg.MaxVariants, Rewrites, Err) then
+      { 1. Manual / image / fallback mode: legacy query rewriting }
+      SetPhase('正在改写检索式…', 5);
+      Queries := nil;
+      SetLength(Queries, 1);
+      Queries[0] := FQuery;
+      if Length(FExtraQueries) > 0 then
+      begin
+        AddLog('图片检索式（视觉模型拆解）：');
+        for I := 0 to High(FExtraQueries) do
         begin
-          for I := 0 to High(Rewrites) do
+          if (Trim(FExtraQueries[I]) = '') or (SameText(Trim(FExtraQueries[I]), FQuery)) then Continue;
+          if FImagePath <> '' then
           begin
-            SetLength(Queries, Length(Queries) + 1);
-            Queries[High(Queries)] := Rewrites[I];
-          end;
-          AddLog('AI 改写得到 ' + IntToStr(Length(Rewrites)) + ' 条互补检索式：');
-          for I := 1 to High(Queries) do
-            AddLog('  · ' + Queries[I]);
-        end
-        else
-          AddLog('AI 改写未生效（' + Err + '），使用原始检索式');
-      except
-        on E: Exception do AddLog('AI 改写异常：' + E.Message + '，使用原始检索式');
+            if Length(Queries) >= 3 then Break;
+          end
+          else if Length(Queries) > 6 then Break;
+          SetLength(Queries, Length(Queries) + 1);
+          Queries[High(Queries)] := Trim(FExtraQueries[I]);
+          AddLog('  · ' + Trim(FExtraQueries[I]));
+        end;
       end;
-    end
-    else if FImagePath <> '' then
-      AddLog('图片模式直接使用视觉模型给出的检索式，跳过额外改写');
-    FLock.Enter;
-    try
-      FState.Variants := Copy(Queries);
-    finally
-      FLock.Leave;
+      if (FImagePath = '') and ChatEnabled(FCfg) and (FCfg.MaxVariants > 0) then
+      begin
+        try
+          if RewriteQuery(FCfg, FQuery, FCfg.MaxVariants, Rewrites, Err) then
+          begin
+            for I := 0 to High(Rewrites) do
+            begin
+              SetLength(Queries, Length(Queries) + 1);
+              Queries[High(Queries)] := Rewrites[I];
+            end;
+            AddLog('AI 改写得到 ' + IntToStr(Length(Rewrites)) + ' 条互补检索式：');
+            for I := 1 to High(Queries) do
+              AddLog('  · ' + Queries[I]);
+          end
+          else
+            AddLog('AI 改写未生效（' + Err + '），使用原始检索式');
+        except
+          on E: Exception do AddLog('AI 改写异常：' + E.Message + '，使用原始检索式');
+        end;
+      end
+      else if FImagePath <> '' then
+        AddLog('图片模式直接使用视觉模型给出的检索式，跳过额外改写');
+      FLock.Enter;
+      try
+        FState.Variants := Copy(Queries);
+      finally
+        FLock.Leave;
+      end;
+      Steps := nil;
+      for I := 0 to High(Queries) do
+      begin
+        SetLength(Steps, Length(Steps) + 1);
+        Steps[High(Steps)].Query := Queries[I];
+        Steps[High(Steps)].Engines := Copy(FCfg.Engines);
+        if FImagePath <> '' then Steps[High(Steps)].Purpose := '视觉模型拆解的图片检索式'
+        else Steps[High(Steps)].Purpose := '改写检索式';
+      end;
+      IntentIdx := EffectiveIntent(FIntentSel, FQuery);
+      FState.IntentIdx := IntentIdx;
+      EffSite := FSite;
+      EffFetch := FCfg.FetchTopN;
     end;
     if Terminated then Exit;
 
     { 2. Deep site crawl: site:domain recall + homepage / sitemap scouting }
-    if FSite <> '' then
+    if EffSite <> '' then
     begin
-      Dom := FSite;
+      Dom := EffSite;
       if Pos('://', Dom) > 0 then
         Dom := Copy(Dom, Pos('://', Dom) + 3, MaxInt);
       if Pos('/', Dom) > 0 then Dom := Copy(Dom, 1, Pos('/', Dom) - 1);
@@ -517,10 +721,13 @@ begin
       if Copy(Dom, 1, 4) = 'www.' then Delete(Dom, 1, 4);
       if Dom <> '' then
       begin
-        for I := 0 to High(Queries) do
-          Queries[I] := Queries[I] + ' site:' + Dom;
+        for I := 0 to High(Steps) do
+          Steps[I].Query := Steps[I].Query + ' site:' + Dom;
         SetPhase('正在定向侦察站点 ' + Dom + ' …', 12);
-        AddLog('指定站点模式：site:' + Dom + '，抓取首页与 sitemap 匹配页面');
+        if AgentOn then
+          AddLog('Agent/用户指定站点：' + Dom + '，检索式追加 site: 限定，并抓取首页与 sitemap 匹配页面')
+        else
+          AddLog('指定站点模式：site:' + Dom + '，抓取首页与 sitemap 匹配页面');
         try
           CrawlSite(Dom, FQuery, Items, Seen);
         except
@@ -530,71 +737,64 @@ begin
       end;
     end;
 
-    { 3. Multi-engine recall across variants (dedup + RRF) }
-    SetPhase('正在多引擎召回…', 16);
-    Limit := Max(1, FCfg.MaxPerEngine);
-    for VariantIdx := 0 to High(Queries) do
+    if AgentOn then
     begin
-      if Terminated then Exit;
-      Q := Queries[VariantIdx];
-      if VariantIdx > 0 then AddLog('召回变体 ' + IntToStr(VariantIdx) + '：' + Q);
-      EngList := nil;
-      for I := 0 to High(FCfg.Engines) do
-      begin
-        EName := FCfg.Engines[I];
-        if not EngineKnown(EName) then Continue;
-        if (VariantIdx > 0) and (FailedEngines.IndexOf(EName) >= 0) then
-        begin
-          AddLog('  [' + EngineLabel(EName) + '] 首轮失败，跳过后续变体重试');
-          Continue;
-        end;
-        if FImagePath <> '' then
-        begin
-          { Image mode: keep web + image sources; skip code/paper/torrent APIs. }
-          if (EngineKind(EName) = 'api') or (EngineKind(EName) = 'magnet') then Continue;
-          if (EName = 'duckduckgo') then
-          begin
-            if VariantIdx = 0 then AddLog('  [DuckDuckGo] 图片模式跳过该引擎（国内网络不可达，避免拖慢找图）');
-            Continue;
-          end;
-          if (EName = 'baidu_shitu') and (VariantIdx > 0) then Continue;
-        end;
-        SetLength(EngList, Length(EngList) + 1);
-        EngList[High(EngList)] := EName;
+      SetLength(Queries, Length(Steps));
+      for I := 0 to High(Steps) do Queries[I] := Steps[I].Query;
+      FLock.Enter;
+      try
+        FState.Variants := Copy(Queries);
+      finally
+        FLock.Leave;
       end;
-      SetLength(Workers, Length(EngList));
-      for I := 0 to High(EngList) do
-        Workers[I] := TEngineCallThread.Create(EngList[I], Q, FCfg, Limit, FImagePath);
-      for I := 0 to High(EngList) do
-        Workers[I].Start;
-      for I := 0 to High(EngList) do
-        Workers[I].WaitFor;
-      for I := 0 to High(EngList) do
+    end;
+
+    { 3. Multi-step, multi-engine recall (dedup + RRF) }
+    if AgentOn then SetPhase('Agent 正在调度来源并召回…', 16)
+    else SetPhase('正在多引擎召回…', 16);
+    Limit := Max(1, FCfg.MaxPerEngine);
+    RunSteps(Steps, 1.0, True);
+    RawCount := Length(Items);
+
+    { 3b. Agent reflection: use fallback steps when coverage is thin or a wanted shape is missing }
+    if AgentOn and PlanOk and (not Terminated) then
+    begin
+      Missing := MissingRequestedTypes(Items, Plan.ResultTypes);
+      if (RawCount < 6) or (Length(Missing) > 0) then
       begin
-        Res := Workers[I].Items;
-        Err := Workers[I].Err;
-        StatLine := EngineLabel(EngList[I]) + '：' + IntToStr(Length(Res)) + ' 条';
-        if Err <> '' then StatLine := StatLine + '（' + Copy(Err, 1, 70) + '）';
-        StatLine := StatLine + ' · ' + IntToStr(Workers[I].ElapsedMs) + 'ms';
-        if VariantIdx = 0 then
+        AddLog('Agent 复盘：首轮原始结果 ' + IntToStr(RawCount) + ' 条' +
+          IfThen(Length(Missing) > 0, '，缺少 ' + RequestedTypesText(Missing), '') + '，准备补充检索');
+        FollowPlan := Plan;
+        PlanOk := PlanFollowUp(FCfg, FQuery, Plan, Items, FCfg.Engines, FollowPlan, Err);
+        if PlanOk and (Length(FollowPlan.Steps) > 0) then
         begin
+          AddLog('Agent 补充计划：' + FollowPlan.Rationale);
+          for I := 0 to High(FollowPlan.Steps) do
+          begin
+            AppendAgentStepLog(FollowPlan.Steps[I]);
+            AddLog('  · 补充 [' + EngLabels(FollowPlan.Steps[I].Engines) + '] ' + FollowPlan.Steps[I].Query);
+            SetLength(Plan.Steps, Length(Plan.Steps) + 1);
+            Plan.Steps[High(Plan.Steps)] := FollowPlan.Steps[I];
+            SetLength(Queries, Length(Queries) + 1);
+            Queries[High(Queries)] := FollowPlan.Steps[I].Query;
+          end;
           FLock.Enter;
           try
-            SetLength(FState.EngineStats, Length(FState.EngineStats) + 1);
-            FState.EngineStats[High(FState.EngineStats)] := StatLine;
+            FState.Variants := Copy(Queries);
+            FState.AgentSummary := BuildAgentSummary(Plan);
+            FState.AgentRationale := Plan.Rationale;
           finally
             FLock.Leave;
           end;
-        end;
-        AddLog('  [' + EngineLabel(EngList[I]) + '] ' + StatLine);
-        if (VariantIdx = 0) and (Length(Res) = 0) and (Err <> '') then
-          FailedEngines.Add(EngList[I]);
-        AddUnique(Res, IfThen(VariantIdx = 0, 1.0, 0.88));
-        Workers[I].Free;
-      end;
-      SetLength(Workers, 0);
+          RunSteps(FollowPlan.Steps, 0.82, False);
+          RawCount := Length(Items);
+        end
+        else
+          AddLog('Agent 复盘：没有可执行的补充步骤，使用首轮结果');
+      end
+      else
+        AddLog('Agent 复盘：首轮结果 ' + IntToStr(RawCount) + ' 条，期望结果形态已覆盖，无需补充检索');
     end;
-    RawCount := Length(Items);
     if RawCount = 0 then
     begin
       AddLog('所有引擎均未返回结果');
@@ -607,7 +807,7 @@ begin
     CommitItems(Items, RawCount, 0);
 
     { 4. Crawl enrichment: pick top FetchTopN candidate pages by pre-score }
-    if (FCfg.FetchTopN > 0) and (not Terminated) then
+    if (EffFetch > 0) and (not Terminated) then
     begin
       SetPhase('正在抓取正文与 BM25 摘录…', 55);
       order := TList.Create;
@@ -619,7 +819,7 @@ begin
         end;
         { insertion-ish sort: simplest selection of top FetchTopN repeatedly }
         I := 0;
-        while (I < FCfg.FetchTopN) and (not Terminated) do
+        while (I < EffFetch) and (not Terminated) do
         begin
           K := -1;
           for J := 0 to order.Count - 1 do
@@ -682,6 +882,10 @@ begin
     end;
     Kept := CountMatched(Items);
     AddLog('规则过滤：保留 ' + IntToStr(Kept) + ' / ' + IntToStr(RawCount));
+    IntentForAi := IntentLabels[IntentIdx];
+    if FState.AgentMode then
+      IntentForAi := IntentForAi + '；期望结果类型：' + RequestedTypesText(Plan.ResultTypes) +
+        '（文档/文件/URL/列表/纯文本等，保留能提供这些形态的结果）';
 
     if FCfg.Filter.UseAiFilter and ChatEnabled(FCfg) and (Kept > 0) and (not Terminated) then
     begin
@@ -705,7 +909,7 @@ begin
           if (FImagePath <> '') and (Items[J].Kind = 'image') then Continue;
           Err := '';
           try
-            if not ClassifyItem(FCfg, FQuery, IntentLabels[IntentIdx], Items[J].Title,
+            if not ClassifyItem(FCfg, FQuery, IntentForAi, Items[J].Title,
               Items[J].Snippet + ' ' + Items[J].Excerpt, Keep, Reason, Err) then
             begin
               AddLog('AI 判定中止：' + Err);
@@ -763,6 +967,17 @@ begin
       end;
     end;
     Items := Arr;
+    for I := 0 to High(Items) do
+      EnsureItemResultType(Items[I]);
+    TypeSum := TypeCountsOf(Items, True);
+    FLock.Enter;
+    try
+      FState.ResultTypeSummary := TypeSum;
+      if Length(Plan.ResultTypes) > 0 then FState.ResultTypes := Copy(Plan.ResultTypes);
+    finally
+      FLock.Leave;
+    end;
+    AddLog('结果形态：' + IfThen(TypeSum <> '', TypeSum, '无保留结果'));
     { Cache a few image thumbnails locally so the detail panel can preview them offline. }
     if (FImagePath <> '') and (not Terminated) then
       CacheImageThumbs(Items);
@@ -771,40 +986,49 @@ begin
 
     { 6. Answer: AI with citations, or local rule summary }
     SetPhase('正在生成带引用的答案…', 92);
+    AgentHeader := '';
+    if FState.AgentSummary <> '' then
+      AgentHeader := '【Agent 决策】' + FState.AgentSummary + sLineBreak + sLineBreak;
     if FImageSummary <> '' then
       Q := '这是一次以图搜图 / AI 找图任务。视觉模型对用户图片的分析：' + FImageSummary +
         ' 用户检索式：' + FQuery +
         ' 请结合检索结果，先用 2-3 句复述图片里有什么（主体、场景、图中文字、关键线索），' +
         '再给出找到同款、出处、相似图片或相关资料的具体建议，并保留引用编号。'
+    else if FState.AgentMode then
+      Q := FQuery + '；Agent 检索计划：' + FState.AgentSummary + '；' + Plan.Rationale
     else
       Q := FQuery;
+    AiIntent := IntentLabels[IntentIdx];
+    if FState.AgentMode then
+      AiIntent := AiIntent + '；期望结果类型：' + RequestedTypesText(Plan.ResultTypes) +
+        '；请按这些结果形态组织回答（文档/文件写清名称、类型与链接；清单/链接整理成列表；纯文本给结论与引用）';
     if (FCfg.Provider <> mpOff) and (Kept > 0) then
     begin
       Ctx := BuildAnswerContext(Items, 6, 5600, K);
       AnsErr := '';
       try
-        if AnswerQuestion(FCfg, Q, Ctx, IntentLabels[IntentIdx], Ans, AnsErr) then
+        if AnswerQuestion(FCfg, Q, Ctx, AiIntent, Ans, AnsErr) then
         begin
-          SetAnswer(Ans, '', True);
+          SetAnswer(AgentHeader + Ans, '', True);
           AddLog('AI 答案已生成（引用 ' + IntToStr(K) + ' 条资料）');
         end
         else
         begin
-          SetAnswer(ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), AnsErr, False);
+          SetAnswer(AgentHeader + ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), AnsErr, False);
           AddLog('AI 答案失败：' + AnsErr + '，已降级为规则摘要');
         end;
       except
         on E: Exception do
         begin
           AnsErr := E.Message;
-          SetAnswer(ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), AnsErr, False);
+          SetAnswer(AgentHeader + ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), AnsErr, False);
           AddLog('AI 答案异常：' + E.Message + '，已降级为规则摘要');
         end;
       end;
     end
     else
     begin
-      SetAnswer(ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), '', False);
+      SetAnswer(AgentHeader + ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), '', False);
       if Kept = 0 then AddLog('没有通过过滤器的高相关结果，可放宽最低分或清空排除词后重新过滤');
     end;
 
@@ -818,6 +1042,7 @@ begin
     Result := True;
   finally
     Seen.Free;
+    StatSeen.Free;
   end;
 end;
 
@@ -1062,7 +1287,8 @@ begin
     if Body = '' then Body := Items[I].Title;
     Body := Copy(Body, 1, 1200);
     Inc(N);
-    Blk := Format('[%d] %s'#10'URL: %s'#10'摘录：%s'#10#10, [N, Items[I].Title, Items[I].Url, Body]);
+    Blk := Format('[%d] [%s] %s'#10'URL: %s'#10'摘录：%s'#10#10,
+      [N, ResultTypeLabelForKey(ResultTypeKeyForItem(Items[I])), Items[I].Title, Items[I].Url, Body]);
     if (MaxChars > 0) and (Length(Result) + Length(Blk) > MaxChars * 3) then Break;
     Result := Result + Blk;
   end;
@@ -1074,13 +1300,15 @@ function BuildRuleAnswer(const Query: string; IntentIdx: Integer;
 var
   I, N: Integer;
   L: TStringList;
-  Snip: string;
+  Snip, TypeLabel, TypeSum: string;
 begin
   Kept := CountMatched(Items);
+  TypeSum := TypeCountsOf(Items, True);
   L := TStringList.Create;
   try
     L.Add('【规则摘要 · 未使用 AI 计算源】');
-    L.Add('需求：' + Query + '　|　期望类型：' + IntentLabels[IntentIdx] + '　|　保留高相关 ' + IntToStr(Kept) + ' 条');
+    L.Add('需求：' + Query + '　|　意图：' + IntentLabels[IntentIdx] + '　|　保留高相关 ' + IntToStr(Kept) + ' 条');
+    if TypeSum <> '' then L.Add('结果形态：' + TypeSum);
     L.Add('');
     N := 0;
     for I := 0 to High(Items) do
@@ -1092,7 +1320,9 @@ begin
       if Snip = '' then Snip := Items[I].Snippet;
       Snip := WsCollapse(Snip);
       if Length(Snip) > 160 then Snip := Utf8Clip(Snip, 160) + '…';
-      L.Add(Format('-%d. [%s] %s（得分 %.2f）', [N, EngineLabel(Items[I].Engine), Items[I].Title, Items[I].Score]));
+      if Items[I].ResultTypeLabel <> '' then TypeLabel := Items[I].ResultTypeLabel
+      else TypeLabel := ResultTypeLabelForKey(ResultTypeKeyForItem(Items[I]));
+      L.Add(Format('-%d. [%s｜%s] %s（得分 %.2f）', [N, TypeLabel, EngineLabel(Items[I].Engine), Items[I].Title, Items[I].Score]));
       L.Add('     ' + Items[I].Url);
       if Snip <> '' then L.Add('     ' + Snip);
       L.Add('');

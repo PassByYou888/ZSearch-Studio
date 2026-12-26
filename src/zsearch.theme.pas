@@ -1,6 +1,6 @@
 unit ZSearch.Theme;
 
-{ Semantic light / dark palette for ZSearch Studio 1.1 (Z-Studio 2.12 visual language).
+{ Semantic light / dark palette for ZSearch Studio 1.2 (Z-Studio 2.12 visual language).
   Single source of truth for color tokens; no bare colors should be scattered in forms.
   All visible controls live in .lfm files; this unit only applies colors. }
 

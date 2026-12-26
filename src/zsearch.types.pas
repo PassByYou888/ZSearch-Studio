@@ -35,6 +35,9 @@ type
     PageTitle: string;
     ThumbUrl: string;   // image result thumbnail url
     ThumbPath: string;  // local cached thumbnail file (filled by pipeline)
+    ResultType: string;       // document / file / text / url / list / image / video / magnet / code / paper / web
+    ResultTypeLabel: string;  // localized label
+    ViewHint: string;         // how the user can view or use this result
   end;
   TSearchItemArray = array of TSearchItem;
 
@@ -64,6 +67,7 @@ type
     BaiduCookie: string;
     GithubToken: string;
     Theme: string;               // light / dark
+    UseAgent: Boolean;           // 1.2: Agent autonomous planning (engines, queries, result types)
     Filter: TFilterRules;
   end;
 
@@ -153,6 +157,7 @@ begin
   Result.BaiduCookie := '';
   Result.GithubToken := '';
   Result.Theme := 'light';
+  Result.UseAgent := True;
   Result.Filter.IncludeWords := nil;
   Result.Filter.ExcludeWords := SplitWords('广告 推广 优惠券 领红包');
   Result.Filter.MinScore := 0.15;
@@ -434,6 +439,7 @@ begin
       Result.BaiduCookie := JGetStr(Root, 'baidu_cookie', '');
       Result.GithubToken := JGetStr(Root, 'github_token', '');
       Result.Theme := JGetStr(Root, 'theme', 'light');
+      Result.UseAgent := JGetBool(Root, 'agent_mode', True);
       if Root.Find('filter') is TJSONObject then
       begin
         F := TJSONObject(Root.Find('filter'));
@@ -502,6 +508,7 @@ begin
     L.Add('  "baidu_cookie": "' + JsonEscape(Cfg.BaiduCookie) + '",');
     L.Add('  "github_token": "' + JsonEscape(Cfg.GithubToken) + '",');
     L.Add('  "theme": "' + JsonEscape(Cfg.Theme) + '",');
+    L.Add('  "agent_mode": ' + LowerCase(BoolToStr(Cfg.UseAgent, 'true', 'false')) + ',');
     L.Add('  "filter": {');
     L.Add('    "include_words": ' + JsonStrArray(Cfg.Filter.IncludeWords) + ',');
     L.Add('    "exclude_words": ' + JsonStrArray(Cfg.Filter.ExcludeWords) + ',');

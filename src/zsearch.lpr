@@ -16,7 +16,7 @@ uses
   {$ENDIF}
   Interfaces, Forms, Controls, Classes, SysUtils, Math, Windows, Graphics,
   ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter,
-  ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.SettingsForm, ZSearch.Main;
+  ZSearch.Agent, ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.SettingsForm, ZSearch.Main;
 
 function ParamValue(const Name, Def: string): string;
 var
@@ -69,6 +69,9 @@ var
   VUrl: string;
   E1, E2: Double;
   AR: TAnalyzeResult;
+  Plan: TAgentPlan;
+  PErr, S2: string;
+  Pool: TStringArray;
 
   procedure T(const Name: string; Cond: Boolean);
   begin
@@ -157,7 +160,7 @@ begin
     S := BuildRuleAnswer('测试', 1, Items, Kept);
     T('rule answer contains kept item', (Kept = 1) and (Pos('测试条目', S) > 0));
     S := BuildAnswerContext(Items, 6, 5000, Kept);
-    T('answer context numbers sources', (Kept = 1) and (Pos('[1] 测试条目', S) > 0));
+    T('answer context numbers sources', (Kept = 1) and (Pos('[1] [', S) > 0) and (Pos('测试条目', S) > 0));
 
     T('config defaults engines 13 (DuckDuckGo optional)', (Length(DefaultConfig.Engines) = 13) and EngineKnown('duckduckgo'));
     T('config vision defaults', (DefaultConfig.VisionBaseUrl <> '') and (DefaultConfig.VisionModel <> ''));
@@ -167,6 +170,100 @@ begin
     T('json escape backslash', JsonEscape('a\b') = 'a\\b');
     T('chat url normalization', ChatUrl(DefaultConfig) = 'http://127.0.0.1:1234/v1/chat/completions');
     T('engine labels localized', (EngineLabel('bing') = '必应') and (EngineLabel('site') = '指定站点') and (EngineLabel('baidu_shitu') = '百度识图'));
+
+    { 1.2 Agent planner & result type classification }
+    T('result type keys and labels', (RESULT_TYPE_COUNT = 11) and (TypeIndex('document') = 0) and
+      (TypeIndex('磁力') = 7) and (ResultTypeLabelForKey('code') = '代码') and
+      (ResultTypeLabelForKey('magnet') = '磁力') and (ResultTypeViewHint('magnet') <> ''));
+    S2 := RequestedTypesText(RequestedTypesForQuery('帮我找一份 PDF 规范文档'));
+    T('requested types detect document', Pos('文档', S2) > 0);
+    S2 := RequestedTypesText(RequestedTypesForQuery('找一部电影的 4K 磁力种子'));
+    T('requested types detect movie magnet file', (Pos('磁力', S2) > 0) and (Pos('文件', S2) > 0));
+    It := Default(TSearchItem);
+    It.Title := '使用手册 PDF';
+    It.Url := 'https://example.org/manual.pdf';
+    It.Engine := 'bing';
+    It.Kind := 'web';
+    T('classify pdf url as document', ResultTypeKeyForItem(It) = 'document');
+    It := Default(TSearchItem);
+    It.Title := 'Z-AgentHub';
+    It.Url := 'https://github.com/a/b';
+    It.Engine := 'github';
+    It.Kind := 'api';
+    T('classify github as code', ResultTypeKeyForItem(It) = 'code');
+    It := Default(TSearchItem);
+    It.Url := 'https://example.net/t/1';
+    It.Engine := 'limetorrents';
+    It.Kind := 'magnet';
+    T('classify magnet kind', ResultTypeKeyForItem(It) = 'magnet');
+    It := Default(TSearchItem);
+    It.Title := '2026 开源 AI 搜索工具清单合集';
+    It.Url := 'https://example.org/list';
+    It.Snippet := '包含项目列表与推荐';
+    It.Engine := 'bing';
+    It.Kind := 'web';
+    T('classify list page', ResultTypeKeyForItem(It) = 'list');
+    It := Default(TSearchItem);
+    It.Url := 'https://example.org/demo.mp4';
+    It.Engine := 'bing';
+    It.Kind := 'web';
+    T('classify video extension', ResultTypeKeyForItem(It) = 'video');
+    It := Default(TSearchItem);
+    It.Url := 'https://example.org/pack.zip';
+    It.Engine := 'bing';
+    It.Kind := 'web';
+    T('classify archive extension as file', ResultTypeKeyForItem(It) = 'file');
+    It := Default(TSearchItem);
+    It.Title := 'Attention is all you need';
+    It.Url := 'https://arxiv.org/abs/1706.03762';
+    It.Engine := 'arxiv';
+    It.Kind := 'api';
+    T('classify arxiv as paper', ResultTypeKeyForItem(It) = 'paper');
+    It := Default(TSearchItem);
+    It.Url := 'https://example.org/img.jpg';
+    It.Engine := 'bing_image';
+    It.Kind := 'image';
+    T('classify image kind', ResultTypeKeyForItem(It) = 'image');
+
+    Cfg := DefaultConfig;
+    Cfg.Provider := mpOff;
+    Cfg.UseAgent := True;
+    Pool := Copy(Cfg.Engines);
+    PErr := '';
+    T('agent rule planner builds movie/magnet plan', PlanAgentSearch(Cfg, '找一部电影的 4K 磁力', '', Pool, Plan, PErr) and
+      (Plan.Planner = 'rules') and (Length(Plan.Steps) >= 2) and (Length(Plan.FallbackSteps) >= 1) and
+      (Pos('磁力', RequestedTypesText(Plan.ResultTypes)) > 0) and (Plan.IntentIdx = 4));
+    PErr := '';
+    T('agent rule planner selects github for code request', PlanAgentSearch(Cfg, '找开源 AI 搜索工具 GitHub 源码', '', Pool, Plan, PErr) and
+      (Plan.Planner = 'rules') and (Plan.IntentIdx = 6) and
+      (Pos('github', LowerCase(JoinWords(Plan.Engines, ','))) > 0) and
+      (Pos('代码', RequestedTypesText(Plan.ResultTypes)) > 0));
+    PErr := '';
+    T('agent LLM plan json parses/filters engines/keeps base query', ParseAgentPlanJson(Cfg, '开源 AI 搜索工具 文档', '', Pool,
+      '{"intent":"doc","result_types":["document","url"],"rationale":"test","fetch_top_n":5,"site":"github.com",' +
+      '"steps":[{"query":"open source ai search tool","engines":["bing","github"],"purpose":"web"},' +
+      '{"query":"open source ai search tool pdf","engines":["bing","not_real"],"purpose":"doc"}],' +
+      '"fallback_steps":[{"query":"open source ai search tool filetype:pdf","engines":["baidu"],"purpose":"fb"}]}',
+      Plan, PErr) and (Plan.Planner = 'ai') and (Plan.IntentIdx = 2) and (Length(Plan.Steps) = 3) and
+      (Plan.Steps[0].Query = '开源 AI 搜索工具 文档') and (Length(Plan.Steps[2].Engines) = 1) and
+      (Plan.Steps[2].Engines[0] = 'bing') and (Plan.FetchTopN = 5) and (Plan.Site = 'github.com') and
+      (Plan.ResultTypes[0] = 'document') and (Length(Plan.FallbackSteps) = 1));
+    SetLength(Items, 3);
+    Items[0] := Default(TSearchItem);
+    Items[0].Title := '手册 PDF';
+    Items[0].Url := 'https://example.org/a.pdf';
+    Items[0].Matched := True;
+    Items[1] := Default(TSearchItem);
+    Items[1].Title := '工具清单合集';
+    Items[1].Url := 'https://example.org/list';
+    Items[1].Matched := True;
+    Items[2] := Default(TSearchItem);
+    Items[2].Title := '广告';
+    Items[2].Url := 'https://example.org/ad';
+    Items[2].Matched := False;
+    S2 := TypeCountsOf(Items, True);
+    T('type counts over matched items', (Pos('文档1', S2) > 0) and (Pos('列表1', S2) > 0));
+    T('filter items by type', Length(FilterItemsByType(Items, 'document')) = 1);
 
     L.Add('');
     if FailCount = 0 then L.Add('RESULT OK')
@@ -213,6 +310,8 @@ begin
     Cfg.Filter.UseAiFilter := False;
     Cfg.Provider := mpOff;
   end;
+  if HasParam('manual') then Cfg.UseAgent := False;
+  if HasParam('agent') then Cfg.UseAgent := True;
   S := ParamValue('engines', '');
   if S <> '' then Cfg.Engines := SplitComma(S);
   S := ParamValue('include', '');
@@ -246,6 +345,13 @@ begin
     L.Add('  "kept": ' + IntToStr(St.KeptCount) + ',');
     L.Add('  "answer_by_ai": ' + BoolToStr(St.AnswerByAi, 'true', 'false') + ',');
     L.Add('  "answer_error": "' + JsonEscape(St.AnswerErr) + '",');
+    L.Add('  "agent_mode": ' + BoolToStr(St.AgentMode, 'true', 'false') + ',');
+    L.Add('  "agent_planner": "' + JsonEscape(St.AgentPlanner) + '",');
+    L.Add('  "agent_summary": "' + JsonEscape(St.AgentSummary) + '",');
+    L.Add('  "agent_rationale": "' + JsonEscape(St.AgentRationale) + '",');
+    L.Add('  "agent_steps": ' + JsonStrArray(St.AgentSteps) + ',');
+    L.Add('  "result_types": ' + JsonStrArray(St.ResultTypes) + ',');
+    L.Add('  "result_type_summary": "' + JsonEscape(St.ResultTypeSummary) + '",');
     L.Add('  "variants": ' + JsonStrArray(St.Variants) + ',');
     L.Add('  "engines": [');
     for I := 0 to High(St.EngineStats) do
@@ -281,7 +387,10 @@ begin
       L.Add('      "snippet": "' + JsonEscape(It.Snippet) + '",');
       L.Add('      "excerpt": "' + JsonEscape(It.Excerpt) + '",');
       L.Add('      "crawl_note": "' + JsonEscape(It.CrawlNote) + '",');
-      L.Add('      "page_title": "' + JsonEscape(It.PageTitle) + '"');
+      L.Add('      "page_title": "' + JsonEscape(It.PageTitle) + '",');
+      L.Add('      "result_type": "' + JsonEscape(It.ResultType) + '",');
+      L.Add('      "result_type_label": "' + JsonEscape(It.ResultTypeLabel) + '",');
+      L.Add('      "view_hint": "' + JsonEscape(It.ViewHint) + '"');
       L.Add('    }' + BoolToStr(I < High(St.Items), ',', ''));
     end;
     L.Add('  ]');
