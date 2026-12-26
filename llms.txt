@@ -1,12 +1,12 @@
 # ZSearch Studio
 
-> ZSearch Studio is a standalone Windows desktop AI deep-search tool built with Lazarus/FPC, featuring 11 self-built stdlib-only Python search plugins, a search-while-crawling pipeline, a feedback filter, a local LLM deployed automatically by a bundled Z-AgentHub runtime, and a native Windows desktop app with 14 self-built plugins plus local-vision AI image search. MIT licensed.
+> ZSearch Studio is a standalone Windows desktop AI deep-search tool built with Lazarus/FPC, featuring 14 self-built native Pascal desktop search plugins and an Agent auto-search planner (plus 11 stdlib-only Python core plugins), a search-while-crawling pipeline, a feedback filter, a local LLM deployed automatically by a bundled Z-AgentHub runtime, and a native Windows desktop app with 14 self-built plugins plus local-vision AI image search. MIT licensed.
 
 ## Key Facts
 
 - Name: ZSearch Studio
 - Chinese name: ZSearch Studio · 本地 AI 深度搜索工具
-- Version: 1.1.0
+- Version: 1.2.0
 - UI runtime: Lazarus 4.8 / FPC 3.2.2, LCL, `.lfm` + `.pas` form pairs, custom-drawn `TZSPanel` / `TZSButton`
 - Search core runtime: Python 3.10+ standard library only (CLI kernel); native desktop pipeline in Free Pascal
 - Default compute source: local `qwen3-4b-instruct-2507` Q8_0 GGUF via local inference server
@@ -16,7 +16,7 @@
 
 ## Modules
 
-- Desktop app: `src/zsearch.lpr`, `src/zsearch.main.pas`, `src/zsearch.settingsform.pas`, `src/zsearch.pipeline.pas`, `src/zsearch.engines.pas`, `src/zsearch.filter.pas`, `src/zsearch.llm.pas`, `src/zsearch.http.pas`, `src/zsearch.text.pas`, `src/zsearch.types.pas`, `src/zsearch.theme.pas`, `src/zsearch.ui.pas`, `src/zsearch.image.pas`
+- Desktop app: `src/zsearch.lpr`, `src/zsearch.agent.pas`, `src/zsearch.main.pas`, `src/zsearch.settingsform.pas`, `src/zsearch.pipeline.pas`, `src/zsearch.engines.pas`, `src/zsearch.filter.pas`, `src/zsearch.llm.pas`, `src/zsearch.http.pas`, `src/zsearch.text.pas`, `src/zsearch.types.pas`, `src/zsearch.theme.pas`, `src/zsearch.ui.pas`, `src/zsearch.image.pas`
 - Launcher: `launcher/zsearch.launcher.lpr`, `launcher/zsearch.launcherform.pas`
 - Search core: `core/hub_search.py`; plugins in `core/search_plugins/` (`__init__.py`, `web_engines.py`, `api_sources.py`, `magnet.py`); CLI `core/search_cli.py`
 - Bootstrap: `runtime/bootstrap.py`
@@ -30,18 +30,20 @@
 - AI image search: local vision model decomposes an uploaded image into summary/subject/scene/OCR/style/keywords/queries; auto-selects image engines; searches web + image + Baidu Shitu in parallel; caches thumbnails and previews them in the result detail pane; cited answer
 - Deep search loop: intent classification, rule/AI query variants, parallel recall with per-engine failure skipping, URL dedupe and RRF, fetching, text extraction, chunking, BM25 and optional embedding rerank, cited answer, useful/irrelevant feedback learning
 - Output kinds: info, document, file, movie, video, software, plus image results; site-scoped deep search; magnet extraction; report export
-- Redesigned UI 1.1: Z-Studio 2.12 semantic palette, sidebar + card layout, 1360x900 main window, 860x840 four-card settings window, light/dark themes
+- Agent auto search 1.2: local/DeepSeek model plans intent, result types, per-step engines and query variants; deterministic rule fallback; coverage review triggers supplementary retrieval; original request always kept as first query; Agent decisions shown in log and answer header
+- Result types 1.2: document/file/text/url/list/image/video/magnet/code/paper/web classification, type badges, viewing hints, toolbar type filter, type-aware cited answer
+- Redesigned UI 1.1/1.2: Z-Studio 2.12 semantic palette, sidebar + card layout, Agent switch, type filter, copy-answer button, 1360x900 main window, 860x840 four-card settings window, light/dark themes
 
 ## Commands
 
 - CLI: `python core/search_cli.py --config core/zsearch.config.example.json status|plugins|search|rewrite|fetch|ai|site|feedback|history`
 - GUI headless: `bin/zsearch.exe --selftest --out=selftest.txt`; `bin/zsearch.exe --smoke --out=smoke.json`; `bin/zsearch.exe --live="query" --shot=live.bmp`; `bin/zsearch.exe --auto-image=<image> --shot=find.bmp --tab=answer|detail|log`
 - Build UI: `lazbuild --build-all src/zsearch.lpi`; `lazbuild --build-all launcher/zsearch.launcher.lpi`
-- Build installer: `powershell -ExecutionPolicy Bypass -File tools/build_installer.ps1 -Version 1.1.0 -PythonZip <zip> -LlamaDir <dir>`
+- Build installer: `powershell -ExecutionPolicy Bypass -File tools/build_installer.ps1 -Version 1.2.0 -PythonZip <zip> -LlamaDir <dir>`
 
 ## Runtime Notes
 
 - Installer is per-user, Windows x64; first launch deploys Z-AgentHub into `%LOCALAPPDATA%\ZSearchStudio`, downloads the text model (`Qwen3-4B-Instruct-2507`, about 4.0 GB) and vision model (`Qwen3-VL-4B-Instruct` Q4_K_M + mmproj, about 3.3 GB) from ModelScope with HuggingFace mirror fallback, starts llama.cpp text and vision servers, and opens the app.
 - Local models and local inference servers already present on the machine can be reused with `ZSEARCH_MODEL_PATH`, `ZSEARCH_VISION_MODEL_PATH`, `ZSEARCH_VISION_MMPROJ_PATH` or existing `127.0.0.1:1234`/`12345` endpoints.
 - Only verified on Windows x64; Linux/macOS untested.
-- Verified 1.1.0: `--selftest` all PASS; `--smoke` 23/23 PASS; live AI image search about 13 s end-to-end on a local vision model.
+- Verified 1.2.0: `--selftest` 48/48 PASS; `--smoke` 33/33 PASS; live local-model Agent search planned sources/queries and ran a supplementary step; live Agent UI run rendered type filters, viewing hints and a cited answer. 1.1 local vision AI image search still verified (~13 s end-to-end).
