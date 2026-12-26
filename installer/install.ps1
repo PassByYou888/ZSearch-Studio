@@ -72,7 +72,7 @@ try {
     $reg = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZSearchStudio"
     New-Item -Path $reg -Force | Out-Null
     New-ItemProperty -Path $reg -Name DisplayName -Value "ZSearch Studio" -PropertyType String -Force | Out-Null
-    New-ItemProperty -Path $reg -Name DisplayVersion -Value "1.2.1" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $reg -Name DisplayVersion -Value "1.3.0" -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $reg -Name Publisher -Value "Z-Studio" -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $reg -Name InstallLocation -Value $InstallDir -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $reg -Name DisplayIcon -Value "$BrandIcon,0" -PropertyType String -Force | Out-Null

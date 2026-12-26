@@ -1,8 +1,10 @@
 unit ZSearch.Main;
 
-{ ZSearch Studio 1.2 main window (Z-Studio 2.12 redesign):
+{ ZSearch Studio 1.3 main window (Ember & Slate UI, shared with Z-AgentChat 3.1):
   left plugin/history sidebar, hero search bar, AI image search card, owner-drawn
-  result cards, right answer/detail/log panel. All layout lives in zsearch.main.lfm. }
+  result cards, right answer/detail/log panel, and a Chat bridge that hands the
+  current query to Z-AgentChat for a full LLM conversation with web search.
+  All layout lives in zsearch.main.lfm. }
 
 {$mode objfpc}{$H+}
 
@@ -10,7 +12,7 @@ interface
 
 uses
   Classes, SysUtils, Math, StrUtils, Types, Windows, Graphics, Forms, Controls, StdCtrls, ExtCtrls,
-  ComCtrls, CheckLst, Dialogs, Clipbrd, ShellAPI, LazUTF8,
+  ComCtrls, CheckLst, Dialogs, Clipbrd, ShellAPI, LazUTF8, Registry,
   ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter,
   ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.Agent, ZSearch.SettingsForm;
 
@@ -49,6 +51,7 @@ type
     LblPageTitle: TLabel;
     LblQueryHint: TLabel;
     LblTagline: TLabel;
+    BtnChat: TZSButton;
     BtnGuide: TZSButton;
     BtnTheme: TZSButton;
     BtnSettings: TZSButton;
@@ -128,6 +131,7 @@ type
     procedure RefreshFilterHints;
     procedure BtnThemeClick(Sender: TObject);
     procedure BtnSettingsClick(Sender: TObject);
+    procedure BtnChatClick(Sender: TObject);
     procedure BtnGuideClick(Sender: TObject);
     procedure BtnSearchClick(Sender: TObject);
     procedure BtnImageSearchClick(Sender: TObject);
@@ -701,10 +705,11 @@ begin
     'Agent 会自动决定搜索哪些来源、怎样改写检索式、抓取哪些页面，并按文档、文件、列表等形态整理。' + #13#10 +
     '也可以点击「AI 找图」上传一张照片，让本地视觉模型拆解后再搜索。');
   BootLog('FormCreate grid ok');
-  MemoAnswer.Text := '欢迎使用 ZSearch Studio 1.2.1。' + #13#10#13#10 +
+  MemoAnswer.Text := '欢迎使用 ZSearch Studio 1.3.0（Ember & Slate 界面）。' + #13#10#13#10 +
     'Agent 搜索：你只需在输入条里说出要什么，Agent 会自动选择搜索来源与检索式，' +
     '边搜边爬、过滤噪音，再按你要的形态（文档 / 文件 / URL / 列表 / 纯文本 / 图片等）整理结果。' + #13#10#13#10 +
-    '左侧是 Agent 可用来源池，可排除不想用的来源；AI 找图：点击「AI 找图」上传照片，' +
+    '左侧是 Agent 可用来源池，可排除不想用的来源；顶部「对话联动」可把当前需求直接带入 Z-AgentChat，' +
+    '由对话模型继续问答并引用搜索结果；AI 找图：点击「AI 找图」上传照片，' +
     '本地视觉模型会把图片拆成文字、主体与检索式后多源搜索。';
   MemoDetail.Text := '在左侧结果列表中选中一张卡片，这里会显示内容类型、查看建议、完整链接、得分依据与正文摘录。';
   MemoLog.Text := '运行日志将在这里实时滚动显示：Agent 计划 → 召回 → 抓取 → 过滤 → 回答。';
@@ -1966,6 +1971,143 @@ begin
     SetStatus('已记录「不相关」：该结果已剔除，后续同查询会被反馈过滤器拦截（当前保留 ' + IntToStr(Kept) + ' 条）');
 end;
 
+{ ------------------------------------------------------------------ chat bridge }
+
+function ReadEnvUtf8(const Name: string): string;
+var
+  Buf: array[0..1023] of WideChar;
+  N: DWORD;
+  W: WideString;
+begin
+  Result := '';
+  FillChar(Buf, SizeOf(Buf), 0);
+  N := GetEnvironmentVariableW(PWideChar(WideString(Name)), @Buf[0], Length(Buf));
+  if (N > 0) and (N < Length(Buf)) then
+  begin
+    SetLength(W, N);
+    Move(Buf[0], W[1], N * SizeOf(WideChar));
+    Result := UTF8Encode(W);
+  end;
+end;
+
+function TrimQuotes(const S: string): string;
+begin
+  Result := Trim(S);
+  if (Length(Result) >= 2) and (Result[1] = '"') and (Result[Length(Result)] = '"') then
+    Result := Copy(Result, 2, Length(Result) - 2);
+end;
+
+function ChatExeInDir(const Dir: string): string;
+var
+  Base, P: string;
+begin
+  Result := '';
+  Base := TrimQuotes(Dir);
+  if Base = '' then Exit;
+  Base := IncludeTrailingPathDelimiter(Base);
+  P := Base + 'zagentchat.exe';
+  if FileExists(P) then Exit(P);
+  P := Base + 'bin\zagentchat.exe';
+  if FileExists(P) then Exit(P);
+end;
+
+function LocateZAgentChatExe: string;
+var
+  Env, ExeDir, Local, Dir: string;
+  Reg: TRegistry;
+  Names: TStringList;
+  I: Integer;
+  Cand: array[0..5] of string;
+begin
+  Result := '';
+  Env := TrimQuotes(ReadEnvUtf8('ZAGENTCHAT_EXE'));
+  if (Env <> '') and FileExists(Env) then Exit(Env);
+  ExeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
+  Cand[0] := ExeDir + 'zagentchat.exe';
+  Cand[1] := ExeDir + '..\zagentchat.exe';
+  Cand[2] := ExeDir + '..\..\zagentchat.exe';
+  Cand[3] := ExeDir + '..\..\Z-AgentChat\zagentchat.exe';
+  Cand[4] := ExeDir + '..\..\Z-AgentChat\bin\zagentchat.exe';
+  Cand[5] := ExeDir + '..\..\..\zagentchat.exe';
+  for I := Low(Cand) to High(Cand) do
+    if FileExists(Cand[I]) then Exit(ExpandFileName(Cand[I]));
+  Local := ReadEnvUtf8('LOCALAPPDATA');
+  if Local <> '' then
+  begin
+    Result := ChatExeInDir(Local + '\Programs\Z-AgentChat');
+    if Result <> '' then Exit;
+    Result := ChatExeInDir(Local + '\Programs\Z-AgentChat\app');
+    if Result <> '' then Exit;
+  end;
+  // Look through per-user uninstall entries for an installed Z-AgentChat.
+  Reg := TRegistry.Create(KEY_READ);
+  Names := TStringList.Create;
+  try
+    Reg.RootKey := HKEY_CURRENT_USER;
+    if Reg.OpenKeyReadOnly('Software\Microsoft\Windows\CurrentVersion\Uninstall') then
+    begin
+      Reg.GetKeyNames(Names);
+      Reg.CloseKey;
+      for I := 0 to Names.Count - 1 do
+      begin
+        Dir := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + Names[I];
+        if not Reg.OpenKeyReadOnly(Dir) then Continue;
+        try
+          if Pos('Z-AGENTCHAT', UpperCase(Reg.ReadString('DisplayName'))) = 0 then Continue;
+          if Reg.ValueExists('InstallLocation') then
+          begin
+            Result := ChatExeInDir(Reg.ReadString('InstallLocation'));
+            if Result <> '' then Exit;
+          end;
+          if Reg.ValueExists('Inno Setup: App Path') then
+          begin
+            Result := ChatExeInDir(Reg.ReadString('Inno Setup: App Path'));
+            if Result <> '' then Exit;
+          end;
+        finally
+          Reg.CloseKey;
+        end;
+      end;
+    end;
+  finally
+    Reg.Free;
+    Names.Free;
+  end;
+end;
+
+procedure TSearchMainForm.BtnChatClick(Sender: TObject);
+var
+  Q, Exe, Args: string;
+  WArgs: WideString;
+  R: HINST;
+begin
+  Q := Trim(EditQuery.Text);
+  Exe := LocateZAgentChatExe;
+  if Exe = '' then
+  begin
+    MessageDlg('对话联动',
+      '未找到 Z-AgentChat。' + #13#10#13#10 +
+      '请安装 Z-AgentChat 3.1 或更高版本（安装包已内置 ZSearch Studio），' +
+      '也可以用环境变量 ZAGENTCHAT_EXE 指定 zagentchat.exe 的完整路径。',
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  Args := '';
+  if Q <> '' then
+    Args := '--prefill="' + StringReplace(Q, '"', '''', [rfReplaceAll]) + '"';
+  WArgs := UTF8Decode(Args);
+  R := ShellExecuteW(Handle, 'open', PWideChar(WideString(Exe)), PWideChar(WArgs), nil, SW_SHOWNORMAL);
+  if R <= 32 then
+  begin
+    SetStatus('无法启动 Z-AgentChat：' + Exe);
+    Exit;
+  end;
+  if Q <> '' then
+    SetStatus('已把当前需求带入 Z-AgentChat 对话：' + Q)
+  else
+    SetStatus('已打开 Z-AgentChat 对话窗口');
+end;
+
 { ------------------------------------------------------------------ toolbar actions }
 
 procedure TSearchMainForm.BtnThemeClick(Sender: TObject);
@@ -2017,7 +2159,7 @@ end;
 procedure TSearchMainForm.BtnGuideClick(Sender: TObject);
 const
   HELP_TEXT =
-    'ZSearch Studio 1.2 使用步骤：' + #13#10 +
+    'ZSearch Studio 1.3 使用步骤（Ember & Slate 界面）：' + #13#10 +
     '1. 保持「Agent 自动规划」勾选，只在输入条写清你要什么（文档、文件、清单、电影、软件或图片），按 Enter；' +
     'Agent 会自动决定搜索哪些来源、怎样改写检索式、抓取哪些页面，你不需要逐个勾选引擎；' + #13#10 +
     '2. 左侧「Agent 来源池」可排除不想用的来源；想手工指定类型或来源时，取消勾选「Agent 自动规划」即可；' +
@@ -2029,7 +2171,9 @@ const
     '「有用 + / 不相关 -」教过滤器；' + #13#10 +
     '6. AI 找图：点击搜索框右侧「AI 找图」选择照片，本地视觉模型会把图片拆成主体、场景、文字与检索式，' +
     '再同时搜索网页、图片与百度识图相似结果；' + #13#10 +
-    '7. 计算源在「设置」里切换：本地模型（LM Studio / Z-AgentHub 运行环境）、DeepSeek API 或纯规则模式。';
+    '7. 计算源在「设置」里切换：本地模型（LM Studio / Z-AgentHub 运行环境）、DeepSeek API 或纯规则模式；' + #13#10 +
+    '8. 与 Z-AgentChat 联动：顶部「对话联动」把输入条里的当前需求直接带入 Z-AgentChat；' +
+    '反过来，在 Z-AgentChat 中打开联网搜索后，对话里的问题会自动调用本工具的 Agent 搜索并把来源带回回答。';
 begin
   MessageDlg('使用说明', HELP_TEXT, mtInformation, [mbOK], 0);
 end;
@@ -2449,8 +2593,9 @@ begin
   CheckMark((EditQuery <> nil) and (ListResults <> nil) and (ChkListEngines <> nil) and
     (MainPages <> nil) and (MemoAnswer <> nil) and (MemoDetail <> nil) and (MemoLog <> nil) and
     (ListHistory <> nil) and (ImageCard <> nil) and (EmptyPanel <> nil) and
+    (BtnChat <> nil) and (Pos('对话联动', BtnChat.Caption) > 0) and
     (BtnImageSearch <> nil) and (ImagePreview <> nil) and (BtnSearch <> nil),
-    'main controls exist');
+    'main controls exist (incl. chat bridge)');
   CheckMark(ChkListEngines.Count = 14, 'engine checklist has 14 plugins');
   CheckMark(EngineKnown('baidu_image') and EngineKnown('bing_image') and EngineKnown('baidu_shitu'),
     'image search plugins registered');
@@ -2510,10 +2655,12 @@ begin
   ThemeBefore := FCfg.Theme;
   FCfg.Theme := 'dark';
   ApplyThemeNow;
-  CheckMark((not GZSPalette.Light) and (BtnTheme.Caption = '浅色主题'), 'dark theme applied');
+  CheckMark((not GZSPalette.Light) and (BtnTheme.Caption = '浅色主题') and
+    (GZSPalette.Accent = RGB(255, 138, 91)), 'dark Ember & Slate theme applied');
   FCfg.Theme := ThemeBefore;
   ApplyThemeNow;
-  CheckMark(GZSPalette.Light, 'light theme restored');
+  CheckMark(GZSPalette.Light and (GZSPalette.Accent = RGB(194, 65, 12)),
+    'light Ember & Slate theme restored');
 
   DoRefilter;
   Before := CountMatched(FShown);

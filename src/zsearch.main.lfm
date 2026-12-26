@@ -329,7 +329,7 @@ object MainForm: TSearchMainForm
       Width = 216
       Height = 122
       AutoSize = False
-      Caption = 'Agent 自动搜索：你只需输入需求，Agent 自己决定检索式、搜索来源与结果形态，边搜边爬并过滤噪音。'#13#10#13#10'左侧是 Agent 可用来源池，可排除不想用的来源；AI 找图仍支持上传照片拆解成文字后多源搜索。'
+      Caption = 'Agent 自动搜索：你只需输入需求，Agent 自己决定检索式、搜索来源与结果形态，边搜边爬并过滤噪音。'#13#10#13#10'左侧是 Agent 可用来源池，可排除不想用的来源；顶部「对话联动」可把当前需求交给 Z-AgentChat 继续对话。'
       Font.Height = -12
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
@@ -342,7 +342,7 @@ object MainForm: TSearchMainForm
       Width = 216
       Height = 18
       Anchors = [akLeft, akBottom]
-      Caption = 'ZSearch Studio 1.2.1 · 开源 MIT'
+      Caption = 'ZSearch Studio 1.3.0 · 开源 MIT'
       Font.Height = -12
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
@@ -397,11 +397,26 @@ object MainForm: TSearchMainForm
         Top = 21
         Width = 420
         Height = 18
-        Caption = '输入需求 · Agent 自主选源改写 · 边搜边爬 · 按结果形态输出'
+        Caption = 'Agent 自主选源 · 边搜边爬 · 形态化输出'
         Font.Height = -13
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
+        AutoSize = False
+        Width = 420
+      end
+      object BtnChat: TZSButton
+        Left = 684
+        Top = 11
+        Width = 96
+        Height = 34
+        Anchors = [akTop, akRight]
+        Caption = '对话联动'
+        Font.Height = -13
+        Font.Name = 'Microsoft YaHei UI'
+        TabOrder = 4
+        ButtonKind = 3
+        OnClick = BtnChatClick
       end
       object BtnGuide: TZSButton
         Left = 788

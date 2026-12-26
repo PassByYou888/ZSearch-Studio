@@ -1,6 +1,6 @@
-﻿# Build ZSearch Studio Windows installer (7z SFX, per-user install, no admin required).
+# Build ZSearch Studio Windows installer (7z SFX, per-user install, no admin required).
 param(
-    [string]$Version = "1.2.1",
+    [string]$Version = "1.3.0",
     [string]$LlamaDir = "",
     [string]$VulkanDir = "",
     [string]$PythonZip = "",

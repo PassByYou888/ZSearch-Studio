@@ -347,8 +347,11 @@ begin
     Canvas.Brush.Style := bsClear;
     Canvas.Pen.Style := psSolid;
     Canvas.Pen.Width := 1;
-    Canvas.Pen.Color := GZSPalette.Accent;
-    Canvas.RoundRect(1, 1, Width - 1, Height - 1, Max(2, Rad - 1), Max(2, Rad - 1));
+    if FButtonKind = ZSB_PRIMARY then
+      Canvas.Pen.Color := GZSPalette.AccentText
+    else
+      Canvas.Pen.Color := GZSPalette.Accent;
+    Canvas.RoundRect(2, 2, Width - 2, Height - 2, Max(2, Rad - 1), Max(2, Rad - 1));
   end;
 end;
 

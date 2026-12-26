@@ -319,6 +319,7 @@ procedure TLauncherForm.LaunchApp;
 var
   ExePath: string;
   P: TProcess;
+  I: Integer;
 begin
   ExePath := IncludeTrailingPathDelimiter(FRoot) + 'app\zsearch.exe';
   if not FileExists(ExePath) then
@@ -334,6 +335,8 @@ begin
     try
       P.Executable := ExePath;
       P.CurrentDirectory := ExtractFileDir(ExePath);
+      for I := 1 to ParamCount do
+        P.Parameters.Add(ParamStr(I));
       P.Options := [];
       P.Execute;
     finally
