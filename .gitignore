@@ -1,0 +1,15 @@
+bin/
+src/build/
+launcher/build/
+dist/
+tools/.cache/
+runtime/python/
+runtime/llama/
+*.o
+*.ppu
+*.or
+*.compiled
+*.log
+__pycache__/
+*.pyc
+.zsearch/

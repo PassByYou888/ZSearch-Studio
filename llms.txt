@@ -1,0 +1,41 @@
+# ZSearch Studio
+
+> ZSearch Studio is a standalone Windows desktop AI deep-search tool built with Lazarus/FPC, with 11 self-built stdlib-only search plugins, a search-while-crawling pipeline, a feedback filter, and a local LLM deployed automatically by a bundled Z-AgentHub runtime. MIT licensed.
+
+## Key Facts
+
+- Name: ZSearch Studio
+- Chinese name: ZSearch Studio · 本地 AI 深度搜索工具
+- Version: 1.0.0
+- UI runtime: Lazarus 4.8 / FPC 3.2.2, LCL, `.lfm` + `.pas` form pairs
+- Search core runtime: Python 3.10+ standard library only
+- Default compute source: local `qwen3-4b-instruct-2507` Q8_0 GGUF via local inference server
+- Alternative compute source: DeepSeek API, or rule-only mode
+- License: MIT
+
+## Modules
+
+- Desktop app: `src/zsearch.lpr`, `src/zsearch.main.pas`, `src/zsearch.settingsform.pas`, `src/zsearch.pipeline.pas`, `src/zsearch.engines.pas`, `src/zsearch.filter.pas`, `src/zsearch.llm.pas`, `src/zsearch.http.pas`, `src/zsearch.text.pas`, `src/zsearch.types.pas`, `src/zsearch.theme.pas`
+- Launcher: `launcher/zsearch.launcher.lpr`, `launcher/zsearch.launcherform.pas`
+- Search core: `core/hub_search.py`; plugins in `core/search_plugins/` (`__init__.py`, `web_engines.py`, `api_sources.py`, `magnet.py`); CLI `core/search_cli.py`
+- Bootstrap: `runtime/bootstrap.py`
+- Bundled runtime: `vendor/z-agenthub/` (pinned Z-AgentHub snapshot with search subsystem removed)
+- Installer: `installer/install.ps1`, `installer/uninstall.ps1`, `installer/sfx-config.txt`, `tools/build_installer.ps1`
+
+## Capabilities
+
+- Plugins: `bing`, `so360`, `quark`, `baidu` (off by default), `duckduckgo`, `github`, `arxiv`, `hackernews`, `stackoverflow`, `limetorrents`, `magnet_meta`
+- Deep search loop: intent classification, rule/AI query variants, parallel recall, URL dedupe and RRF, fetching, text extraction, chunking, BM25 and optional embedding rerank, cited answer, useful/irrelevant feedback learning
+- Output kinds: info, document, file, movie, video, software; site-scoped deep search; magnet extraction; report export
+
+## Commands
+
+- CLI: `python core/search_cli.py --config core/zsearch.config.example.json status|plugins|search|rewrite|fetch|ai|site|feedback|history`
+- GUI headless: `bin/zsearch.exe --selftest --out=selftest.txt`; `bin/zsearch.exe --smoke --out=smoke.json`; `bin/zsearch.exe --live="query" --shot=live.bmp`
+- Build UI: `lazbuild --build-all src/zsearch.lpi`; `lazbuild --build-all launcher/zsearch.launcher.lpi`
+- Build installer: `powershell -ExecutionPolicy Bypass -File tools/build_installer.ps1 -Version 1.0.0 -PythonZip <zip> -LlamaDir <dir>`
+
+## Runtime Notes
+
+- Installer is per-user, Windows x64; first launch deploys Z-AgentHub into `%LOCALAPPDATA%\ZSearchStudio`, downloads the local model from ModelScope (fallback HuggingFace mirror), starts llama.cpp and opens the app.
+- Only verified on Windows x64; Linux/macOS untested.
