@@ -59,7 +59,7 @@ try {
     $reg = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZSearchStudio"
     New-Item -Path $reg -Force | Out-Null
     New-ItemProperty -Path $reg -Name DisplayName -Value "ZSearch Studio" -PropertyType String -Force | Out-Null
-    New-ItemProperty -Path $reg -Name DisplayVersion -Value "1.0.0" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $reg -Name DisplayVersion -Value "1.1.0" -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $reg -Name Publisher -Value "Z-Studio" -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $reg -Name InstallLocation -Value $InstallDir -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $reg -Name UninstallString -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $InstallDir 'uninstall.ps1')`"" -PropertyType String -Force | Out-Null
@@ -69,7 +69,7 @@ try {
 
 Write-Host "安装完成。"
 if (-not $NoLaunch) {
-    Write-Host "正在启动 ZSearch Studio 启动器（首次启动会自动部署 Z-AgentHub 并下载本地模型）…"
+    Write-Host "正在启动 ZSearch Studio 启动器（首次启动会自动部署 Z-AgentHub 并下载本地文本与视觉模型）…"
     Start-Process -FilePath $Launcher -WorkingDirectory $InstallDir
 }
 exit 0

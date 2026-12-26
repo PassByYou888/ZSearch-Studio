@@ -1,7 +1,7 @@
 unit ZSearch.Pipeline;
 
 { Closed-loop AI search pipeline running in a background thread:
-  rewrite queries -> multi-engine recall (11 self-developed plugins) -> URL/magnet dedup + RRF ->
+  rewrite queries -> multi-engine recall (14 self-developed plugins) -> URL/magnet dedup + RRF ->
   crawl top pages & extract passages (chunk + BM25) -> feedback filter (rules + optional AI
   re-judge + user feedback learning) -> cited AI answer or rule summary. }
 
@@ -11,7 +11,7 @@ interface
 
 uses
   SysUtils, Classes, SyncObjs, Math, StrUtils, LazUTF8, RegExpr,
-  ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter;
+  ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter, ZSearch.Image;
 
 type
   TCrawlCand = record
@@ -39,12 +39,20 @@ type
     KeptCount: Integer;
     IntentIdx: Integer;
     ElapsedMs: Int64;
+    ImageMode: Boolean;
+    ImageAnalysis: string;
+    ImageKeywords: string;
+    ImageQueries: TStringArray;
   end;
 
   TSearchPipeline = class(TThread)
   private
     FCfg: TSearchConfig;
     FQuery: string;
+    FImagePath: string;
+    FImageSummary: string;
+    FImageKeywords: string;
+    FExtraQueries: TStringArray;
     FIntentSel: Integer;
     FSite: string;
     FState: TSearchStatus;
@@ -59,11 +67,14 @@ type
     procedure CrawlSite(const Domain, Query: string; var Items: TSearchItemArray;
       var Seen: TStringList);
     procedure EnrichItem(var It: TSearchItem);
+    procedure CacheImageThumbs(var Items: TSearchItemArray);
   protected
     procedure Execute; override;
   public
     constructor Create(const Cfg: TSearchConfig; const Query: string; IntentSel: Integer;
-      const Site: string = '');
+      const Site: string = ''; const ImagePath: string = '';
+      const ExtraQueries: TStringArray = nil; const ImageSummary: string = '';
+      const ImageKeywords: string = '');
     destructor Destroy; override;
     procedure RequestCancel;
     function Snapshot: TSearchStatus;
@@ -71,7 +82,9 @@ type
 
 function EngineLabel(const Name: string): string;
 function RunSearchSync(const Cfg: TSearchConfig; const Query: string; IntentSel: Integer;
-  const Site: string; out State: TSearchStatus; const TimeoutMs: Integer = 240000): Boolean;
+  const Site: string; out State: TSearchStatus; const TimeoutMs: Integer = 240000;
+  const ImagePath: string = ''; const ExtraQueries: TStringArray = nil;
+  const ImageSummary: string = ''; const ImageKeywords: string = ''): Boolean;
 function BuildAnswerContext(const Items: TSearchItemArray; MaxItems, MaxChars: Integer;
   out Used: Integer): string;
 function BuildRuleAnswer(const Query: string; IntentIdx: Integer;
@@ -92,12 +105,69 @@ begin
   else if Name = 'stackoverflow' then Result := 'Stack Overflow'
   else if Name = 'limetorrents' then Result := 'LimeTorrents'
   else if Name = 'magnet_meta' then Result := '磁力镜像'
+  else if Name = 'baidu_image' then Result := '百度图片'
+  else if Name = 'bing_image' then Result := '必应图片'
+  else if Name = 'baidu_shitu' then Result := '百度识图'
   else if Name = 'site' then Result := '指定站点'
   else Result := Name;
 end;
 
+type
+  TEngineCallThread = class(TThread)
+  private
+    FEngineName, FQuery, FImagePath: string;
+    FCfg: TSearchConfig;
+    FLimit: Integer;
+    FRes: TSearchItemArray;
+    FErr: string;
+    FElapsedMs: Int64;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(const AEngine, AQuery: string; const ACfg: TSearchConfig;
+      ALimit: Integer; const AImagePath: string);
+    property Items: TSearchItemArray read FRes;
+    property Err: string read FErr;
+    property ElapsedMs: Int64 read FElapsedMs;
+  end;
+
+constructor TEngineCallThread.Create(const AEngine, AQuery: string;
+  const ACfg: TSearchConfig; ALimit: Integer; const AImagePath: string);
+begin
+  inherited Create(True);
+  FreeOnTerminate := False;
+  FEngineName := AEngine;
+  FQuery := AQuery;
+  FCfg := ACfg;
+  FLimit := ALimit;
+  FImagePath := AImagePath;
+  FRes := nil;
+  FErr := '';
+  FElapsedMs := 0;
+end;
+
+procedure TEngineCallThread.Execute;
+var
+  T0: QWord;
+begin
+  T0 := GetTickCount64;
+  BootLog('engine start ' + FEngineName + ' q=' + FQuery);
+  try
+    RunEngine(FEngineName, FQuery, FCfg, FLimit, FRes, FErr, FImagePath);
+  except
+    on E: Exception do
+    begin
+      FErr := E.Message;
+      FRes := nil;
+    end;
+  end;
+  FElapsedMs := Int64(GetTickCount64 - T0);
+  BootLog('engine done ' + FEngineName + ' n=' + IntToStr(Length(FRes)) + ' ms=' + IntToStr(FElapsedMs) + ' err=' + Copy(FErr, 1, 80));
+end;
+
 constructor TSearchPipeline.Create(const Cfg: TSearchConfig; const Query: string; IntentSel: Integer;
-  const Site: string);
+  const Site: string; const ImagePath: string; const ExtraQueries: TStringArray;
+  const ImageSummary: string; const ImageKeywords: string);
 begin
   inherited Create(True);
   FreeOnTerminate := False;
@@ -105,6 +175,10 @@ begin
   FQuery := Trim(Query);
   FIntentSel := IntentSel;
   FSite := Trim(Site);
+  FImagePath := Trim(ImagePath);
+  FExtraQueries := Copy(ExtraQueries);
+  FImageSummary := Trim(ImageSummary);
+  FImageKeywords := Trim(ImageKeywords);
   FLock := TCriticalSection.Create;
   FCrawled := TStringList.Create;
   FCrawled.Sorted := True;
@@ -127,6 +201,7 @@ end;
 
 procedure TSearchPipeline.SetPhase(const P: string; Pct: Integer);
 begin
+  BootLog('PHASE ' + IntToStr(Pct) + ' ' + P);
   FLock.Enter;
   try
     FState.Phase := P;
@@ -138,6 +213,7 @@ end;
 
 procedure TSearchPipeline.AddLog(const S: string);
 begin
+  BootLog('P: ' + S);
   FLock.Enter;
   try
     SetLength(FState.Log, Length(FState.Log) + 1);
@@ -190,6 +266,7 @@ begin
     Result.Log := Copy(FState.Log);
     Result.EngineStats := Copy(FState.EngineStats);
     Result.Variants := Copy(FState.Variants);
+    Result.ImageQueries := Copy(FState.ImageQueries);
     Result.Items := Copy(FState.Items);
   finally
     FLock.Leave;
@@ -239,6 +316,52 @@ begin
     Result := NormalizeUrl(It.Url);
 end;
 
+procedure TSearchPipeline.CacheImageThumbs(var Items: TSearchItemArray);
+var
+  I, N: Integer;
+  Resp: THttpResponse;
+  Dir, Path, Ext: string;
+  FS: TFileStream;
+  B: RawByteString;
+begin
+  Dir := IncludeTrailingPathDelimiter(GetTempDir) + 'zsearch_thumbs';
+  try
+    ForceDirectories(Dir);
+  except
+    Exit;
+  end;
+  N := 0;
+  for I := 0 to High(Items) do
+  begin
+    if N >= 6 then Break;
+    if Terminated then Exit;
+    if (Items[I].Kind <> 'image') or (Items[I].ThumbUrl = '') then Continue;
+    if Copy(Items[I].ThumbUrl, 1, 4) <> 'http' then Continue;
+    try
+      Resp := HttpGet(Items[I].ThumbUrl, ['Accept: image/avif,image/webp,image/*,*/*;q=0.8',
+        'Referer: https://image.baidu.com/'], 4000, 450000);
+      if (not Resp.OK) or (Resp.Status <> 200) or (Length(Resp.Body) < 32) then Continue;
+      B := Resp.Body;
+      Ext := '.jpg';
+      if (Length(B) >= 8) and (Byte(B[1]) = $89) and (Byte(B[2]) = $50) then Ext := '.png'
+      else if (Copy(B, 1, 4) = 'RIFF') then Ext := '.webp'
+      else if (Copy(B, 1, 3) = 'GIF') then Ext := '.gif';
+      if (Ext = '.webp') then Continue; // LCL native preview does not guarantee webp
+      Path := Dir + PathDelim + 'thumb_' + IntToHex(GetTickCount64, 12) + '_' + IntToStr(I) + Ext;
+      FS := TFileStream.Create(Path, fmCreate);
+      try
+        FS.WriteBuffer(B[1], Length(B));
+      finally
+        FS.Free;
+      end;
+      Items[I].ThumbPath := Path;
+      Inc(N);
+    except
+      { thumbnail caching is best-effort }
+    end;
+  end;
+end;
+
 function TSearchPipeline.DoSearch: Boolean;
 var
   T0: QWord;
@@ -248,13 +371,17 @@ var
   Queries, Rewrites: TStringArray;
   Q, Dom: string;
   Res: TSearchItemArray;
-  Err, StatLine, Verdict, Reason, Ctx, Ans, AnsErr: string;
+  Err, StatLine, Verdict, Reason, Ctx, Ans, AnsErr, ImagePrefixText: string;
   T1: QWord;
   AiChecked, AiKeepCap: Integer;
   Keep: Boolean;
   TmpIt: TSearchItem;
   order: TList;
-  Arr: TSearchItemArray;
+  Arr, ResOne: TSearchItemArray;
+  EngList: TStringArray;
+  Workers: array of TEngineCallThread;
+  EName: string;
+  FailedEngines: TStringList;
   procedure AddUnique(const Src: TSearchItemArray; RrfWeight: Double);
   var
     X: Integer;
@@ -297,6 +424,15 @@ begin
   Result := False;
   T0 := GetTickCount64;
   Items := nil;
+  ImagePrefixText := '';
+  if FImageSummary <> '' then
+  begin
+    ImagePrefixText := '【AI 识图分析】' + FImageSummary;
+    if FImageKeywords <> '' then ImagePrefixText := ImagePrefixText + sLineBreak + '关键词：' + FImageKeywords;
+    ImagePrefixText := ImagePrefixText + sLineBreak + sLineBreak;
+  end;
+  FailedEngines := TStringList.Create;
+  FailedEngines.CaseSensitive := False;
   Seen := TStringList.Create;
   Seen.Sorted := False;
   { Use a sorted, case-insensitive list of keys with object index; dup keys handled by IndexOf }
@@ -305,6 +441,14 @@ begin
     begin
       FState.Error := '搜索词为空';
       Exit;
+    end;
+    FState.ImageMode := FImagePath <> '';
+    FState.ImageAnalysis := FImageSummary;
+    FState.ImageKeywords := FImageKeywords;
+    if Length(FExtraQueries) > 0 then
+    begin
+      SetLength(FState.ImageQueries, Length(FExtraQueries));
+      for I := 0 to High(FExtraQueries) do FState.ImageQueries[I] := FExtraQueries[I];
     end;
     IntentIdx := EffectiveIntent(FIntentSel, FQuery);
     FState.IntentIdx := IntentIdx;
@@ -316,7 +460,23 @@ begin
     Queries := nil;
     SetLength(Queries, 1);
     Queries[0] := FQuery;
-    if ChatEnabled(FCfg) and (FCfg.MaxVariants > 0) then
+    if Length(FExtraQueries) > 0 then
+    begin
+      AddLog('图片检索式（视觉模型拆解）：');
+      for I := 0 to High(FExtraQueries) do
+      begin
+        if (Trim(FExtraQueries[I]) = '') or (SameText(Trim(FExtraQueries[I]), FQuery)) then Continue;
+        if FImagePath <> '' then
+        begin
+          if Length(Queries) >= 3 then Break;
+        end
+        else if Length(Queries) > 6 then Break;
+        SetLength(Queries, Length(Queries) + 1);
+        Queries[High(Queries)] := Trim(FExtraQueries[I]);
+        AddLog('  · ' + Trim(FExtraQueries[I]));
+      end;
+    end;
+    if (FImagePath = '') and ChatEnabled(FCfg) and (FCfg.MaxVariants > 0) then
     begin
       try
         if RewriteQuery(FCfg, FQuery, FCfg.MaxVariants, Rewrites, Err) then
@@ -335,7 +495,9 @@ begin
       except
         on E: Exception do AddLog('AI 改写异常：' + E.Message + '，使用原始检索式');
       end;
-    end;
+    end
+    else if FImagePath <> '' then
+      AddLog('图片模式直接使用视觉模型给出的检索式，跳过额外改写');
     FLock.Enter;
     try
       FState.Variants := Copy(Queries);
@@ -376,21 +538,44 @@ begin
       if Terminated then Exit;
       Q := Queries[VariantIdx];
       if VariantIdx > 0 then AddLog('召回变体 ' + IntToStr(VariantIdx) + '：' + Q);
+      EngList := nil;
       for I := 0 to High(FCfg.Engines) do
       begin
-        if Terminated then Exit;
-        if not EngineKnown(FCfg.Engines[I]) then Continue;
-        T1 := GetTickCount64;
-        Err := '';
-        Res := nil;
-        try
-          RunEngine(FCfg.Engines[I], Q, FCfg, Limit, Res, Err);
-        except
-          on E: Exception do Err := E.Message;
+        EName := FCfg.Engines[I];
+        if not EngineKnown(EName) then Continue;
+        if (VariantIdx > 0) and (FailedEngines.IndexOf(EName) >= 0) then
+        begin
+          AddLog('  [' + EngineLabel(EName) + '] 首轮失败，跳过后续变体重试');
+          Continue;
         end;
-        StatLine := EngineLabel(FCfg.Engines[I]) + '：' + IntToStr(Length(Res)) + ' 条';
+        if FImagePath <> '' then
+        begin
+          { Image mode: keep web + image sources; skip code/paper/torrent APIs. }
+          if (EngineKind(EName) = 'api') or (EngineKind(EName) = 'magnet') then Continue;
+          if (EName = 'duckduckgo') then
+          begin
+            if VariantIdx = 0 then AddLog('  [DuckDuckGo] 图片模式跳过该引擎（国内网络不可达，避免拖慢找图）');
+            Continue;
+          end;
+          if (EName = 'baidu_shitu') and (VariantIdx > 0) then Continue;
+        end;
+        SetLength(EngList, Length(EngList) + 1);
+        EngList[High(EngList)] := EName;
+      end;
+      SetLength(Workers, Length(EngList));
+      for I := 0 to High(EngList) do
+        Workers[I] := TEngineCallThread.Create(EngList[I], Q, FCfg, Limit, FImagePath);
+      for I := 0 to High(EngList) do
+        Workers[I].Start;
+      for I := 0 to High(EngList) do
+        Workers[I].WaitFor;
+      for I := 0 to High(EngList) do
+      begin
+        Res := Workers[I].Items;
+        Err := Workers[I].Err;
+        StatLine := EngineLabel(EngList[I]) + '：' + IntToStr(Length(Res)) + ' 条';
         if Err <> '' then StatLine := StatLine + '（' + Copy(Err, 1, 70) + '）';
-        StatLine := StatLine + ' · ' + IntToStr(GetTickCount64 - T1) + 'ms';
+        StatLine := StatLine + ' · ' + IntToStr(Workers[I].ElapsedMs) + 'ms';
         if VariantIdx = 0 then
         begin
           FLock.Enter;
@@ -401,9 +586,13 @@ begin
             FLock.Leave;
           end;
         end;
-        AddLog('  [' + EngineLabel(FCfg.Engines[I]) + '] ' + StatLine);
+        AddLog('  [' + EngineLabel(EngList[I]) + '] ' + StatLine);
+        if (VariantIdx = 0) and (Length(Res) = 0) and (Err <> '') then
+          FailedEngines.Add(EngList[I]);
         AddUnique(Res, IfThen(VariantIdx = 0, 1.0, 0.88));
+        Workers[I].Free;
       end;
+      SetLength(Workers, 0);
     end;
     RawCount := Length(Items);
     if RawCount = 0 then
@@ -465,13 +654,39 @@ begin
     CommitRaw(Items);
     SetPhase('正在二次过滤（规则 + 反馈 + AI 判定）…', 74);
     ApplyRules(FQuery, IntentIdx, FCfg, Items);
+    { Image-mode results come directly from the vision-derived query / reverse image
+      upload; do not let keyword scoring drop them as irrelevant. }
+    if FImagePath <> '' then
+    begin
+      for I := 0 to High(Items) do
+      begin
+        if Items[I].Kind <> 'image' then Continue;
+        if Items[I].Engine = 'baidu_shitu' then
+        begin
+          if not Items[I].Matched then
+          begin
+            Items[I].Matched := True;
+            Items[I].BlockReason := '';
+            Items[I].Score := Max(Items[I].Score, 0.82);
+            Items[I].CatReason := Items[I].CatReason + '以图搜图直出；';
+          end;
+        end
+        else if not Items[I].Matched then
+        begin
+          Items[I].Matched := True;
+          Items[I].BlockReason := '';
+          Items[I].Score := Max(Items[I].Score, 0.62);
+          Items[I].CatReason := Items[I].CatReason + '图片检索直出；';
+        end;
+      end;
+    end;
     Kept := CountMatched(Items);
     AddLog('规则过滤：保留 ' + IntToStr(Kept) + ' / ' + IntToStr(RawCount));
 
     if FCfg.Filter.UseAiFilter and ChatEnabled(FCfg) and (Kept > 0) and (not Terminated) then
     begin
       AiChecked := 0;
-      AiKeepCap := 8;
+      if FImagePath <> '' then AiKeepCap := 4 else AiKeepCap := 8;
       { Judge only thin-context items first? Simply iterate matched items by score desc. }
       order := TList.Create;
       try
@@ -487,6 +702,7 @@ begin
           if Terminated then Exit;
           if AiChecked >= AiKeepCap then Break;
           J := PtrInt(order[I]);
+          if (FImagePath <> '') and (Items[J].Kind = 'image') then Continue;
           Err := '';
           try
             if not ClassifyItem(FCfg, FQuery, IntentLabels[IntentIdx], Items[J].Title,
@@ -547,38 +763,48 @@ begin
       end;
     end;
     Items := Arr;
+    { Cache a few image thumbnails locally so the detail panel can preview them offline. }
+    if (FImagePath <> '') and (not Terminated) then
+      CacheImageThumbs(Items);
     CommitItems(Items, RawCount, Kept);
     if Terminated then Exit;
 
     { 6. Answer: AI with citations, or local rule summary }
     SetPhase('正在生成带引用的答案…', 92);
+    if FImageSummary <> '' then
+      Q := '这是一次以图搜图 / AI 找图任务。视觉模型对用户图片的分析：' + FImageSummary +
+        ' 用户检索式：' + FQuery +
+        ' 请结合检索结果，先用 2-3 句复述图片里有什么（主体、场景、图中文字、关键线索），' +
+        '再给出找到同款、出处、相似图片或相关资料的具体建议，并保留引用编号。'
+    else
+      Q := FQuery;
     if (FCfg.Provider <> mpOff) and (Kept > 0) then
     begin
       Ctx := BuildAnswerContext(Items, 6, 5600, K);
       AnsErr := '';
       try
-        if AnswerQuestion(FCfg, FQuery, Ctx, IntentLabels[IntentIdx], Ans, AnsErr) then
+        if AnswerQuestion(FCfg, Q, Ctx, IntentLabels[IntentIdx], Ans, AnsErr) then
         begin
           SetAnswer(Ans, '', True);
           AddLog('AI 答案已生成（引用 ' + IntToStr(K) + ' 条资料）');
         end
         else
         begin
-          SetAnswer(BuildRuleAnswer(FQuery, IntentIdx, Items, K), AnsErr, False);
+          SetAnswer(ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), AnsErr, False);
           AddLog('AI 答案失败：' + AnsErr + '，已降级为规则摘要');
         end;
       except
         on E: Exception do
         begin
           AnsErr := E.Message;
-          SetAnswer(BuildRuleAnswer(FQuery, IntentIdx, Items, K), AnsErr, False);
+          SetAnswer(ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), AnsErr, False);
           AddLog('AI 答案异常：' + E.Message + '，已降级为规则摘要');
         end;
       end;
     end
     else
     begin
-      SetAnswer(BuildRuleAnswer(FQuery, IntentIdx, Items, K), '', False);
+      SetAnswer(ImagePrefixText + BuildRuleAnswer(FQuery, IntentIdx, Items, K), '', False);
       if Kept = 0 then AddLog('没有通过过滤器的高相关结果，可放宽最低分或清空排除词后重新过滤');
     end;
 
@@ -880,13 +1106,16 @@ begin
 end;
 
 function RunSearchSync(const Cfg: TSearchConfig; const Query: string; IntentSel: Integer;
-  const Site: string; out State: TSearchStatus; const TimeoutMs: Integer): Boolean;
+  const Site: string; out State: TSearchStatus; const TimeoutMs: Integer;
+  const ImagePath: string; const ExtraQueries: TStringArray;
+  const ImageSummary: string; const ImageKeywords: string): Boolean;
 var
   P: TSearchPipeline;
   T0: QWord;
 begin
   Result := False;
-  P := TSearchPipeline.Create(Cfg, Query, IntentSel, Site);
+  P := TSearchPipeline.Create(Cfg, Query, IntentSel, Site, ImagePath, ExtraQueries,
+    ImageSummary, ImageKeywords);
   try
     P.Start;
     T0 := GetTickCount64;

@@ -1,6 +1,7 @@
 unit ZSearch.Theme;
 
-{ Light / dark palette for ZSearch Studio forms.
+{ Semantic light / dark palette for ZSearch Studio 1.1 (Z-Studio 2.12 visual language).
+  Single source of truth for color tokens; no bare colors should be scattered in forms.
   All visible controls live in .lfm files; this unit only applies colors. }
 
 {$mode objfpc}{$H+}
@@ -8,17 +9,25 @@ unit ZSearch.Theme;
 interface
 
 uses
-  Classes, SysUtils, Windows, Graphics, Controls, Forms, StdCtrls, Grids, ComCtrls, ExtCtrls, CheckLst,
+  Classes, SysUtils, Windows, Graphics, Controls, Forms, StdCtrls, Grids, ComCtrls,
+  ExtCtrls, CheckLst,
   ZSearch.Types;
 
 type
   TZSPalette = record
     Light: Boolean;
-    Bg, Surface, SurfaceAlt, Header, Border: TColor;
-    Text, Muted, Accent, AccentSoft: TColor;
+    { surfaces }
+    Bg, Surface, SurfaceAlt, SurfaceHover, Header, SidebarBg, StatusBg: TColor;
+    Border, BorderStrong, GridLine: TColor;
+    { text }
+    Text, Muted, Subtle, StatusText: TColor;
+    { brand & state }
+    Accent, AccentHover, AccentSoft, AccentText: TColor;
     Success, Warning, Danger: TColor;
+    { data visualisation / result states }
     RowMatchBg, RowMatchText, RowBlockBg, RowBlockText, SelectionBg: TColor;
-    InputBg, GridLine, StatusBg, StatusText: TColor;
+    CardSelectedBg, CardSelectedBorder, BadgeBg, BadgeText: TColor;
+    InputBg: TColor;
   end;
 
 var
@@ -29,8 +38,24 @@ function ZSThemeIsLight: Boolean;
 procedure ApplyZSTheme(AForm: TCustomForm);
 procedure SetLabelTone(ALabel: TLabel; AColor: TColor);
 function CaptureControlClient(C: TWinControl; const FileName: string): Boolean;
+function BlendColor(C1, C2: TColor; Ratio: Single): TColor;
 
 implementation
+
+function BlendColor(C1, C2: TColor; Ratio: Single): TColor;
+var
+  R1, G1, B1, R2, G2, B2: Byte;
+  Col1, Col2: TColor;
+begin
+  if Ratio < 0 then Ratio := 0;
+  if Ratio > 1 then Ratio := 1;
+  Col1 := ColorToRGB(C1);
+  Col2 := ColorToRGB(C2);
+  R1 := Col1 and $FF; G1 := (Col1 shr 8) and $FF; B1 := (Col1 shr 16) and $FF;
+  R2 := Col2 and $FF; G2 := (Col2 shr 8) and $FF; B2 := (Col2 shr 16) and $FF;
+  Result := RGB(Round(R1 + (R2 - R1) * Ratio), Round(G1 + (G2 - G1) * Ratio),
+    Round(B1 + (B2 - B1) * Ratio));
+end;
 
 function PrintWindowDynT(AHandle: HWND; ADC: HDC): Boolean;
 type
@@ -68,7 +93,7 @@ end;
 function CaptureControlClient(C: TWinControl; const FileName: string): Boolean;
 const
   WM_PRINT_ = $0317;
-  PRF_ALL = $3C; { CLIENT | ERASEBKGND | CHILDREN | OWNED (no NONCLIENT) }
+  PRF_ALL = $3C;
 var
   WR: TRect;
   P: TPoint;
@@ -118,51 +143,71 @@ begin
   GZSPalette.Light := ALight;
   if ALight then
   begin
-    GZSPalette.Bg := RGB(244, 247, 251);
+    GZSPalette.Bg := RGB(244, 247, 250);
     GZSPalette.Surface := RGB(255, 255, 255);
-    GZSPalette.SurfaceAlt := RGB(239, 243, 249);
+    GZSPalette.SurfaceAlt := RGB(238, 242, 247);
+    GZSPalette.SurfaceHover := RGB(231, 237, 244);
     GZSPalette.Header := RGB(255, 255, 255);
-    GZSPalette.Border := RGB(208, 215, 226);
-    GZSPalette.Text := RGB(31, 41, 55);
-    GZSPalette.Muted := RGB(86, 101, 122);
-    GZSPalette.Accent := RGB(15, 108, 189);
-    GZSPalette.AccentSoft := RGB(230, 242, 251);
+    GZSPalette.SidebarBg := RGB(238, 242, 247);
+    GZSPalette.StatusBg := RGB(250, 252, 254);
+    GZSPalette.Border := RGB(220, 226, 235);
+    GZSPalette.BorderStrong := RGB(197, 207, 220);
+    GZSPalette.GridLine := RGB(230, 235, 242);
+    GZSPalette.Text := RGB(24, 33, 45);
+    GZSPalette.Muted := RGB(94, 108, 126);
+    GZSPalette.Subtle := RGB(132, 145, 162);
+    GZSPalette.StatusText := RGB(80, 94, 112);
+    GZSPalette.Accent := RGB(13, 124, 102);
+    GZSPalette.AccentHover := RGB(10, 103, 85);
+    GZSPalette.AccentSoft := RGB(225, 244, 239);
+    GZSPalette.AccentText := RGB(255, 255, 255);
     GZSPalette.Success := RGB(21, 128, 61);
     GZSPalette.Warning := RGB(180, 83, 9);
-    GZSPalette.Danger := RGB(185, 28, 28);
-    GZSPalette.RowMatchBg := RGB(234, 246, 255);
-    GZSPalette.RowMatchText := RGB(11, 79, 108);
-    GZSPalette.RowBlockBg := RGB(241, 245, 249);
-    GZSPalette.RowBlockText := RGB(100, 116, 139);
-    GZSPalette.SelectionBg := RGB(214, 234, 248);
+    GZSPalette.Danger := RGB(190, 32, 38);
+    GZSPalette.RowMatchBg := RGB(241, 250, 247);
+    GZSPalette.RowMatchText := RGB(10, 103, 85);
+    GZSPalette.RowBlockBg := RGB(244, 247, 250);
+    GZSPalette.RowBlockText := RGB(120, 132, 148);
+    GZSPalette.SelectionBg := RGB(225, 244, 239);
+    GZSPalette.CardSelectedBg := RGB(240, 250, 247);
+    GZSPalette.CardSelectedBorder := RGB(13, 124, 102);
+    GZSPalette.BadgeBg := RGB(234, 240, 247);
+    GZSPalette.BadgeText := RGB(74, 90, 110);
     GZSPalette.InputBg := RGB(255, 255, 255);
-    GZSPalette.GridLine := RGB(226, 232, 240);
-    GZSPalette.StatusBg := RGB(255, 255, 255);
-    GZSPalette.StatusText := RGB(51, 65, 85);
   end
   else
   begin
-    GZSPalette.Bg := RGB(17, 24, 39);
-    GZSPalette.Surface := RGB(31, 41, 55);
-    GZSPalette.SurfaceAlt := RGB(24, 33, 47);
-    GZSPalette.Header := RGB(24, 33, 47);
-    GZSPalette.Border := RGB(55, 65, 81);
-    GZSPalette.Text := RGB(243, 244, 246);
-    GZSPalette.Muted := RGB(156, 163, 175);
-    GZSPalette.Accent := RGB(56, 189, 248);
-    GZSPalette.AccentSoft := RGB(12, 74, 110);
+    GZSPalette.Bg := RGB(14, 19, 26);
+    GZSPalette.Surface := RGB(22, 29, 39);
+    GZSPalette.SurfaceAlt := RGB(17, 23, 32);
+    GZSPalette.SurfaceHover := RGB(31, 41, 55);
+    GZSPalette.Header := RGB(18, 24, 33);
+    GZSPalette.SidebarBg := RGB(17, 23, 32);
+    GZSPalette.StatusBg := RGB(12, 17, 24);
+    GZSPalette.Border := RGB(36, 49, 66);
+    GZSPalette.BorderStrong := RGB(54, 70, 92);
+    GZSPalette.GridLine := RGB(32, 43, 58);
+    GZSPalette.Text := RGB(236, 241, 247);
+    GZSPalette.Muted := RGB(160, 174, 192);
+    GZSPalette.Subtle := RGB(112, 128, 148);
+    GZSPalette.StatusText := RGB(176, 190, 207);
+    GZSPalette.Accent := RGB(45, 212, 191);
+    GZSPalette.AccentHover := RGB(94, 234, 212);
+    GZSPalette.AccentSoft := RGB(18, 59, 54);
+    GZSPalette.AccentText := RGB(9, 32, 30);
     GZSPalette.Success := RGB(74, 222, 128);
     GZSPalette.Warning := RGB(251, 191, 36);
     GZSPalette.Danger := RGB(248, 113, 113);
-    GZSPalette.RowMatchBg := RGB(18, 52, 71);
-    GZSPalette.RowMatchText := RGB(224, 242, 254);
-    GZSPalette.RowBlockBg := RGB(21, 30, 43);
+    GZSPalette.RowMatchBg := RGB(18, 51, 46);
+    GZSPalette.RowMatchText := RGB(153, 246, 228);
+    GZSPalette.RowBlockBg := RGB(20, 27, 37);
     GZSPalette.RowBlockText := RGB(124, 139, 161);
-    GZSPalette.SelectionBg := RGB(30, 58, 95);
-    GZSPalette.InputBg := RGB(17, 24, 39);
-    GZSPalette.GridLine := RGB(43, 54, 72);
-    GZSPalette.StatusBg := RGB(15, 22, 34);
-    GZSPalette.StatusText := RGB(203, 213, 225);
+    GZSPalette.SelectionBg := RGB(18, 59, 54);
+    GZSPalette.CardSelectedBg := RGB(20, 48, 45);
+    GZSPalette.CardSelectedBorder := RGB(45, 212, 191);
+    GZSPalette.BadgeBg := RGB(30, 41, 55);
+    GZSPalette.BadgeText := RGB(158, 174, 193);
+    GZSPalette.InputBg := RGB(17, 23, 32);
   end;
 end;
 
@@ -186,6 +231,16 @@ begin
     if C.Tag = 1 then TLabel(C).Font.Color := GZSPalette.Muted;
     if C.Tag = 2 then TLabel(C).Font.Color := GZSPalette.Danger;
     if C.Tag = 3 then TLabel(C).Font.Color := GZSPalette.Accent;
+    if C.Tag = 4 then TLabel(C).Font.Color := GZSPalette.Subtle;
+    if C.Tag = 5 then TLabel(C).Font.Color := GZSPalette.Success;
+  end
+  else if C is TShape then
+  begin
+    TShape(C).Pen.Style := psClear;
+    if C.Tag = 3 then TShape(C).Brush.Color := GZSPalette.Accent
+    else if C.Tag = 1 then TShape(C).Brush.Color := GZSPalette.Border
+    else if C.Tag = 4 then TShape(C).Brush.Color := GZSPalette.AccentSoft
+    else TShape(C).Brush.Color := GZSPalette.Border;
   end
   else if C is TPanel then
   begin
@@ -193,6 +248,11 @@ begin
     if C.Tag = 1 then TPanel(C).Color := GZSPalette.SurfaceAlt;
     if C.Tag = 2 then TPanel(C).Color := GZSPalette.Header;
     if C.Tag = 3 then TPanel(C).Color := GZSPalette.Bg;
+    if C.Tag = 4 then TPanel(C).Color := GZSPalette.AccentSoft;
+    if C.Tag = 5 then TPanel(C).Color := GZSPalette.StatusBg;
+    if C.Tag = 6 then TPanel(C).Color := GZSPalette.SurfaceHover;
+    if C.Tag = 7 then TPanel(C).Color := GZSPalette.Border;
+    if C.Tag = 8 then TPanel(C).Color := GZSPalette.GridLine;
     TPanel(C).ParentBackground := False;
     TPanel(C).Font.Color := GZSPalette.Text;
   end
@@ -219,8 +279,17 @@ begin
   end
   else if C is TCheckListBox then
   begin
-    TCheckListBox(C).Color := GZSPalette.InputBg;
+    TCheckListBox(C).Color := GZSPalette.Surface;
+    if C.Tag = 1 then TCheckListBox(C).Color := GZSPalette.SurfaceAlt;
+    if C.Tag = 3 then TCheckListBox(C).Color := GZSPalette.Bg;
     TCheckListBox(C).Font.Color := GZSPalette.Text;
+  end
+  else if C is TListBox then
+  begin
+    TListBox(C).Color := GZSPalette.Surface;
+    if C.Tag = 1 then TListBox(C).Color := GZSPalette.SurfaceAlt;
+    if C.Tag = 3 then TListBox(C).Color := GZSPalette.Bg;
+    TListBox(C).Font.Color := GZSPalette.Text;
   end
   else if C is TStringGrid then
   begin
@@ -232,11 +301,12 @@ begin
   begin
     TMemo(C).Color := GZSPalette.Surface;
     if C.Tag = 1 then TMemo(C).Color := GZSPalette.SurfaceAlt;
+    if C.Tag = 3 then TMemo(C).Color := GZSPalette.Bg;
     TMemo(C).Font.Color := GZSPalette.Text;
   end
   else if C is TPageControl then
   begin
-    TPageControl(C).Color := GZSPalette.SurfaceAlt;
+    TPageControl(C).Color := GZSPalette.Surface;
     TPageControl(C).Font.Color := GZSPalette.Text;
   end
   else if C is TTabSheet then
@@ -263,6 +333,8 @@ begin
   for I := 0 to AForm.ControlCount - 1 do
     ApplyToControl(AForm.Controls[I]);
   AForm.Invalidate;
+  if AForm is TWinControl then
+    TWinControl(AForm).Invalidate;
 end;
 
 initialization

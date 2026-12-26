@@ -134,6 +134,14 @@
                 <Filename Value="zsearch.theme.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>
+            <Unit>
+                <Filename Value="zsearch.image.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zsearch.ui.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
         </Units>
     </ProjectOptions>
     <CompilerOptions>
