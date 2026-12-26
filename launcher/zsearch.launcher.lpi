@@ -9,8 +9,8 @@
             <Scaled Value="True"/>
             <ResourceType Value="res"/>
             <Icon Value="0"/>
-            <UseWindowsManifest Value="True"/>
-            <UseXPManifest Value="True"/>
+            <UseWindowsManifest Value="False"/>
+            <UseXPManifest Value="False"/>
         </General>
         <BuildModes Count="1">
             <Item1 Name="Release" Default="True">

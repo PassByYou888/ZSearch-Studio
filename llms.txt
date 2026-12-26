@@ -6,7 +6,7 @@
 
 - Name: ZSearch Studio
 - Chinese name: ZSearch Studio · 本地 AI 深度搜索工具
-- Version: 1.2.0
+- Version: 1.2.1
 - UI runtime: Lazarus 4.8 / FPC 3.2.2, LCL, `.lfm` + `.pas` form pairs, custom-drawn `TZSPanel` / `TZSButton`
 - Search core runtime: Python 3.10+ standard library only (CLI kernel); native desktop pipeline in Free Pascal
 - Default compute source: local `qwen3-4b-instruct-2507` Q8_0 GGUF via local inference server
@@ -39,11 +39,13 @@
 - CLI: `python core/search_cli.py --config core/zsearch.config.example.json status|plugins|search|rewrite|fetch|ai|site|feedback|history`
 - GUI headless: `bin/zsearch.exe --selftest --out=selftest.txt`; `bin/zsearch.exe --smoke --out=smoke.json`; `bin/zsearch.exe --live="query" --shot=live.bmp`; `bin/zsearch.exe --auto-image=<image> --shot=find.bmp --tab=answer|detail|log`
 - Build UI: `lazbuild --build-all src/zsearch.lpi`; `lazbuild --build-all launcher/zsearch.launcher.lpi`
-- Build installer: `powershell -ExecutionPolicy Bypass -File tools/build_installer.ps1 -Version 1.2.0 -PythonZip <zip> -LlamaDir <dir>`
+- Build installer: `powershell -ExecutionPolicy Bypass -File tools/build_installer.ps1 -Version 1.2.1 -PythonZip <zip> -LlamaDir <dir>`
 
 ## Runtime Notes
 
 - Installer is per-user, Windows x64; first launch deploys Z-AgentHub into `%LOCALAPPDATA%\ZSearchStudio`, downloads the text model (`Qwen3-4B-Instruct-2507`, about 4.0 GB) and vision model (`Qwen3-VL-4B-Instruct` Q4_K_M + mmproj, about 3.3 GB) from ModelScope with HuggingFace mirror fallback, starts llama.cpp text and vision servers, and opens the app.
 - Local models and local inference servers already present on the machine can be reused with `ZSEARCH_MODEL_PATH`, `ZSEARCH_VISION_MODEL_PATH`, `ZSEARCH_VISION_MMPROJ_PATH` or existing `127.0.0.1:1234`/`12345` endpoints.
 - Only verified on Windows x64; Linux/macOS untested.
+- 1.2.1 brand assets: tools/make_brand_assets.py (code-drawn icons), tools/make_brand_promo.py (hero/card), tools/build_resources.ps1 (windres icon+VERSIONINFO), installer/install.ps1 (shortcut icons, DisplayIcon, manual shortcut), docs/USER_MANUAL_zh.pdf|html|md
+- Verified 1.2.1: compile-time icon/version resources, installer SFX icon and shortcut/registry branding, manual PDF bundled; 1.2.0 core verification still valid.
 - Verified 1.2.0: `--selftest` 48/48 PASS; `--smoke` 33/33 PASS; live local-model Agent search planned sources/queries and ran a supplementary step; live Agent UI run rendered type filters, viewing hints and a cited answer. 1.1 local vision AI image search still verified (~13 s end-to-end).

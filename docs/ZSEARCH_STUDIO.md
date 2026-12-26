@@ -214,19 +214,17 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 - 主程序产物 `bin\zsearch.exe`，启动器产物 `bin\zsearch-launcher.exe`。
 - 改动 `.lfm` 后需全量重建：`lazbuild --build-all src\zsearch.lpi`。
 - 源码位于 `src`，界面采用 `.lfm + .pas` 成对设计，见 [UI_DESIGN](UI_DESIGN.md)。
-- 安装包由 `tools/build_installer.ps1 -Version 1.2.0` 生成 `ZSearchStudio-Setup-1.2.0.exe`，安装脚本写入卸载注册表项 `DisplayVersion=1.2.0`。
+- 安装包由 `tools/build_installer.ps1 -Version 1.2.1 -Rcedit <rcedit-x64.exe>` 生成 `ZSearchStudio-Setup-1.2.1.exe`，安装脚本写入卸载注册表项 `DisplayVersion=1.2.1`、`DisplayIcon`，并创建桌面/开始菜单/卸载与使用手册快捷方式；7z SFX 模块写入品牌图标与版本信息。
 
 ## 11. 实跑验证记录（1.2.0）
 
-| 项目 | 结果 |
-| --- | --- |
-| 编译 | 主程序（含 `zsearch.agent.pas`）与启动器全量编译成功 |
-| `--selftest` | 48 / 48 PASS，`RESULT OK`（新增 Agent 规则规划、LLM 计划解析过滤、形态分类与统计、形态筛选等断言） |
-| `--smoke` | 33 / 33 PASS，输出 5 张界面截图（新增 Agent 开关、形态下拉、复制正文、演示答案 Agent 决策与类型筛选检查） |
-| 本地模型 Agent CLI 实跑 | `qwen3-4b-instruct-2507` 自主规划 GitHub/Stack Overflow/百度/360，识别缺少文档后执行补充检索，输出代码/文档/网页并生成带引用回答（原始召回 23 条 → 保留 5 条） |
-| Agent UI 实跑 | 输入「找一部 2024 年科幻电影 4K 磁力下载」：Agent 调度 LimeTorrents/磁力镜像、自动复盘补充检索，15 条保留、形态=磁力，详情显示内容类型与查看建议 |
-| 1.1 回归 | 本地视觉模型 AI 找图、图片详情预览仍通过（识图约 3 秒、整链约 13 秒） |
-| 限制 | 百度匿名需验证；DuckDuckGo 国内超时；GitHub 仓库页抓取较慢，Agent 整链可能耗时 1–3 分钟 |
+- **编译**：主程序（含 `zsearch.agent.pas`）与启动器全量编译成功。
+- **`--selftest`**：48 / 48 PASS，`RESULT OK`（新增 Agent 规则规划、LLM 计划解析过滤、形态分类与统计、形态筛选等断言）。
+- **`--smoke`**：33 / 33 PASS，输出 5 张界面截图（新增 Agent 开关、形态下拉、复制正文、演示答案 Agent 决策与类型筛选检查）。
+- **本地模型 Agent CLI 实跑**：`qwen3-4b-instruct-2507` 自主规划 GitHub/Stack Overflow/百度/360，识别缺少文档后执行补充检索，输出代码/文档/网页并生成带引用回答（原始召回 23 条 → 保留 5 条）。
+- **Agent UI 实跑**：输入「找一部 2024 年科幻电影 4K 磁力下载」：Agent 调度 LimeTorrents/磁力镜像、自动复盘补充检索，15 条保留、形态=磁力，详情显示内容类型与查看建议。
+- **1.1 回归**：本地视觉模型 AI 找图、图片详情预览仍通过（识图约 3 秒、整链约 13 秒）。
+- **限制**：百度匿名需验证；DuckDuckGo 国内超时；GitHub 仓库页抓取较慢，Agent 整链可能耗时 1–3 分钟。
 
 - 说明：Agent 规划由本地模型完成时单次约需数十秒；若模型未按期返回，规划会回退确定性规则并继续搜索。
 
@@ -242,3 +240,11 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 - [AI 搜索子系统指南](SEARCH_GUIDE.md)（Python `core/` 命令行内核）
 - [UI 设计说明](UI_DESIGN.md)
 - 仓库根目录 `README.md` / `README_en.md`
+
+## 12. 1.2.1 品牌图标、安装器与使用手册
+
+- **品牌图标**：`assets/branding/zsearch-studio.ico`（16/20/24/32/40/48/64/128/256）、`zsearch-studio-512.png`、`zsearch-studio-256.png`、`zsearch-studio-icon-sheet.png`，由 `tools/make_brand_assets.py` 纯代码绘制。
+- **宣传图**：`assets/branding/zsearch-studio-hero-1600x900.png`、`zsearch-studio-promo-1200x630.png`，由 `tools/make_brand_promo.py` 生成，截图来自真实界面。
+- **编译期图标与版本资源**：先运行 `powershell -ExecutionPolicy Bypass -File tools\build_resources.ps1` 生成 `src\zsearch.res` 与 `launcher\zsearch.launcher.res`；主程序 lpr 使用 `{$R 'zsearch.res'}`，启动器保留 `{$R *.res}` 并在 lpi 关闭自动清单（`UseWindowsManifest=False`、`UseXPManifest=False`）避免覆盖自有资源。
+- **安装包品牌化**：`tools/build_installer.ps1` 复制 `assets` 与 `docs` 进入 payload，并用 rcedit 给 SFX 副本写入 `zsearch-studio.ico`；`installer/install.ps1` 为桌面/开始菜单/卸载快捷方式设置 `IconLocation`，在注册表写入 `DisplayIcon`，并创建开始菜单「ZSearch Studio 使用手册」快捷方式指向 `docs\USER_MANUAL_zh.pdf`；`uninstall.ps1` 同步清理。
+- **使用手册**：`docs/USER_MANUAL_zh.pdf`（Edge 无头打印自 `docs/USER_MANUAL_zh.html`）与 `docs/USER_MANUAL_zh.md`，安装包内置。

@@ -5,6 +5,7 @@ $state = Join-Path $env:LOCALAPPDATA "ZSearchStudio"
 $shell = New-Object -ComObject WScript.Shell
 $startDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 Remove-Item (Join-Path $startDir "ZSearch Studio.lnk") -Force
+Remove-Item (Join-Path $startDir "ZSearch Studio 使用手册.lnk") -Force
 Remove-Item (Join-Path $startDir "卸载 ZSearch Studio.lnk") -Force
 Remove-Item (Join-Path ([Environment]::GetFolderPath("Desktop")) "ZSearch Studio.lnk") -Force
 Remove-Item "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZSearchStudio" -Recurse -Force

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ZSearch Studio 使用手册</title>
+<style>
+  :root {
+    --teal: #0e806b; --teal-dark: #082b27; --teal-soft: #e9f8f4;
+    --amber: #d98e00; --ink: #12201e; --muted: #5b6f6b; --line: #d9e8e4;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.65; }
+  .page-break { page-break-before: always; }
+  .cover { background: linear-gradient(145deg, #051d1b 0%, #0a4037 60%, #0e6d5d 100%); color: #fff; padding: 16mm 18mm; position: relative; overflow: hidden; page-break-after: always; }
+  .cover:before { content: ""; position: absolute; width: 120mm; height: 120mm; border-radius: 50%; right: -35mm; top: -35mm; background: radial-gradient(circle, rgba(94,234,212,.25), rgba(94,234,212,0)); }
+  .cover .brand { display: flex; align-items: center; gap: 6mm; }
+  .cover .brand img { width: 22mm; height: 22mm; }
+  .cover .brand-name { font-size: 23pt; font-weight: 700; letter-spacing: .4pt; }
+  .cover .brand-sub { font-size: 10pt; color: #9fe7d6; margin-top: 1mm; }
+  .cover h1 { font-size: 32pt; margin: 10mm 0 2mm; line-height: 1.2; }
+  .cover .tagline { font-size: 15pt; color: #7ef3df; font-weight: 700; margin-bottom: 5mm; }
+  .cover .lead { font-size: 10.5pt; color: #d5efe9; max-width: 125mm; }
+  .cover .chips { margin-top: 6mm; display: flex; flex-wrap: wrap; gap: 3mm; }
+  .cover .chip { border: 1px solid rgba(126,243,223,.45); background: rgba(14,128,107,.35); padding: 1.2mm 3.5mm; border-radius: 10mm; font-size: 9.5pt; color: #dffcf5; }
+  .cover .shot { position: static; display: block; width: 90%; margin: 5mm auto 0; border-radius: 3mm; border: 1.5px solid rgba(126,243,223,.45); box-shadow: 0 6mm 14mm rgba(0,0,0,.35); }
+  .cover .ver { margin-top: 2mm; text-align: center; font-size: 9pt; color: #a7e6d9; }
+  .cover .ver b { color: #ffd166; }
+  h2 { font-size: 17pt; color: var(--teal-dark); margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 1.2mm solid var(--teal); page-break-after: avoid; }
+  h3 { font-size: 12pt; color: var(--teal); margin: 6mm 0 2mm; page-break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  code { background: #eef5f3; color: #0b5d4e; padding: .3mm 1.4mm; border-radius: 1.2mm; font-family: Consolas, "Microsoft YaHei", monospace; font-size: 9.3pt; }
+  .lead-big { font-size: 12.5pt; color: var(--teal-dark); font-weight: 700; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 4mm 0 5mm; }
+  .card { border: 1px solid var(--line); border-radius: 3mm; padding: 4mm 5mm; background: #fbfefd; page-break-inside: avoid; }
+  .card .k { font-weight: 700; color: var(--teal-dark); font-size: 11pt; margin-bottom: 1.2mm; }
+  .card .v { font-size: 9.6pt; color: #3e514d; }
+  .callout { background: var(--teal-soft); border-left: 1.6mm solid var(--teal); padding: 3.5mm 5mm; border-radius: 0 2mm 2mm 0; margin: 4mm 0; page-break-inside: avoid; }
+  .callout.amber { background: #fff8e8; border-left-color: var(--amber); }
+  .callout b { color: var(--teal-dark); }
+  .shot { width: 100%; border-radius: 2.5mm; border: 1px solid #c9ddd8; box-shadow: 0 2mm 5mm rgba(8,43,39,.14); margin: 3mm 0 1.5mm; }
+  .shot-half { width: 100%; border-radius: 2mm; border: 1px solid #c9ddd8; }
+  .cap { text-align: center; color: var(--muted); font-size: 8.8pt; margin-bottom: 5mm; }
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 9.4pt; page-break-inside: avoid; }
+  th { background: var(--teal-dark); color: #fff; text-align: left; padding: 2mm 3mm; font-weight: 600; }
+  td { border-bottom: 1px solid var(--line); padding: 2mm 3mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7fbfa; }
+  .steps { counter-reset: step; margin: 3mm 0 5mm; }
+  .step { position: relative; padding-left: 11mm; margin-bottom: 3.5mm; page-break-inside: avoid; }
+  .step:before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 7mm; height: 7mm; border-radius: 50%; background: var(--teal); color: #fff; text-align: center; line-height: 7mm; font-weight: 700; font-size: 10pt; }
+  .step b { color: var(--teal-dark); }
+  .toc { border: 1px solid var(--line); border-radius: 3mm; padding: 5mm 7mm; background: #fbfefd; }
+  .toc div { padding: 1.4mm 0; border-bottom: 1px dashed #dbe9e5; }
+  .toc div:last-child { border-bottom: 0; }
+  .toc span { display: inline-block; width: 10mm; color: var(--teal); font-weight: 700; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; page-break-inside: avoid; }
+  .footer-note { margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line); color: var(--muted); font-size: 8.6pt; }
+  .badge { display: inline-block; background: var(--teal); color: #fff; border-radius: 1.5mm; padding: .5mm 2mm; font-size: 8.5pt; margin-right: 1mm; }
+  .badge.amber { background: var(--amber); }
+  .flow { display: flex; align-items: center; gap: 2mm; flex-wrap: wrap; margin: 4mm 0; font-size: 9.3pt; }
+  .flow span { background: var(--teal-soft); border: 1px solid #bfe3da; border-radius: 2mm; padding: 1.6mm 3mm; }
+  .flow i { color: var(--teal); font-style: normal; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="brand">
+    <img src="../assets/branding/zsearch-studio-512.png" alt="ZSearch Studio icon">
+    <div>
+      <div class="brand-name">ZSearch Studio</div>
+      <div class="brand-sub">本地优先的 AI 深度搜索工作台</div>
+    </div>
+  </div>
+  <h1>使用手册</h1>
+  <div class="tagline">为自由而搜 · AI 时代的个人深度搜索台</div>
+  <div class="lead">用 Agent 自动调度自研搜索插件，一边搜索一边抓取，经本地大模型改写与反馈过滤，直接交付文件、文档、磁力、图片与带引用的回答。</div>
+  <div class="chips">
+    <div class="chip">Agent 自动选源</div>
+    <div class="chip">14 个自研插件</div>
+    <div class="chip">本地模型 / DeepSeek</div>
+    <div class="chip">AI 拆图找图</div>
+    <div class="chip">11 类结果形态</div>
+  </div>
+  <img class="shot" src="../assets/branding/zsearch-studio-hero-1600x900.png" alt="ZSearch Studio hero">
+  <div class="ver"><b>版本 1.2.1</b> · Windows x64 · MIT 开源 · zpascal.net</div>
+</div>
+
+<!-- TOC + OVERVIEW -->
+<h2>目录</h2>
+<div class="toc">
+  <div><span>01</span>产品定位：它解决什么问题</div>
+  <div><span>02</span>安装、首次启动与快捷方式</div>
+  <div><span>03</span>界面导览：主界面与三个标签页</div>
+  <div><span>04</span>快速上手：五种典型用法</div>
+  <div><span>05</span>Agent 自动搜索与结果形态</div>
+  <div><span>06</span>AI 找图 / 以图搜图</div>
+  <div><span>07</span>本地模型、DeepSeek 与脱敏绕搜</div>
+  <div><span>08</span>搜索设置详解（四张配置卡片）</div>
+  <div><span>09</span>反馈过滤器与结果操作</div>
+  <div><span>10</span>常见问题、数据位置与合规边界</div>
+  <div><span>11</span>命令行、自检与版本信息</div>
+</div>
+
+<h2 style="margin-top:9mm">01 产品定位：它解决什么问题</h2>
+<p class="lead-big">把“搜索 → 打开网页 → 翻找 → 判断 → 整理”这一整套动作，压缩成输入条里的一句话。</p>
+<p>在线搜索与在线大模型经常遇到三类问题：关键词一敏感就被拒绝、结果分散在多个搜索引擎、搜到的链接还需要逐个点开过滤。ZSearch Studio 用<strong>本地模型 + 自研插件 + 边搜边爬 + 反馈过滤器</strong>把这条链路做成一个独立桌面工具：</p>
+
+<div class="grid">
+  <div class="card"><div class="k">Agent 自动搜索</div><div class="v">先判断你要什么结果形态，再决定从哪些引擎、用哪些改写检索式搜索；首轮覆盖不足会自动复盘并补充检索。</div></div>
+  <div class="card"><div class="k">14 个自研搜索插件</div><div class="v">必应、360、夸克、百度、DuckDuckGo（可选）、GitHub、arXiv、Hacker News、Stack Overflow、LimeTorrents、磁力镜像、百度图片、必应图片、百度识图。</div></div>
+  <div class="card"><div class="k">本地模型优先，支持脱敏绕搜</div><div class="v">默认用内置 Z-AgentHub 运行环境部署本地文本模型与视觉模型；用同义改写、拆词、外文与站点定向绕开僵化关键词，也支持配置 DeepSeek 接口。</div></div>
+  <div class="card"><div class="k">边搜边爬 + 反馈过滤</div><div class="v">多引擎召回后并发抓取正文，经 BM25 重排、意图分类、必须/排除词、最低分、AI 二次判定与「有用 / 不相关」反馈学习，把噪音挡在外面。</div></div>
+  <div class="card"><div class="k">11 类结果形态</div><div class="v">文档、文件、纯文本、URL、列表、图片、视频、磁力、代码、论文、网页；卡片与详情显示内容类型与查看建议，可按形态筛选。</div></div>
+  <div class="card"><div class="k">AI 找图 / 以图搜图</div><div class="v">选择一张照片，本地视觉模型把图片拆成概述、主体、场景、图中文字、风格线索、关键词与多条检索式，再跨引擎找同款与相似图。</div></div>
+</div>
+
+<h3>一次搜索的闭环</h3>
+<div class="flow">
+  <span>输入需求</span><i>→</i><span>Agent 规划来源与检索式</span><i>→</i><span>多引擎并行召回</span><i>→</i><span>并发抓取正文</span><i>→</i><span>反馈过滤 / 重排</span><i>→</i><span>按形态输出报告</span>
+</div>
+
+<div class="callout"><b>适用场景：</b>找规范文档、论文、开源项目、安装包、磁力资源、同款图片；需要跨多个搜索引擎深挖；希望用本机模型完成改写、判定与总结；不想把查询和抓取内容交给在线大模型。</div>
+
+<!-- INSTALL -->
+<div class="page-break"></div>
+<h2>02 安装、首次启动与快捷方式</h2>
+<h3>2.1 运行安装程序</h3>
+<div class="steps">
+  <div class="step"><b>下载安装包：</b>从 GitHub Releases、Gitee 或 zpascal.net 项目页下载 <code>ZSearchStudio-Setup-1.2.1.exe</code>。</div>
+  <div class="step"><b>双击安装：</b>安装程序为当前用户安装，无需管理员权限；默认目录为 <code>%LOCALAPPDATA%\Programs\ZSearch Studio</code>，也可通过环境变量 <code>ZSEARCH_INSTALL_DIR</code> 指定目录。</div>
+  <div class="step"><b>认识安装后的图标与入口：</b>桌面和开始菜单的「ZSearch Studio」、开始菜单的「ZSearch Studio 使用手册」以及「卸载 ZSearch Studio」都使用统一的青绿色放大镜 + AI 星芒品牌图标；在 Windows「应用和功能」中也会显示同一图标与版本号。</div>
+  <div class="step"><b>首次启动自动部署：</b>点击「ZSearch Studio」后由启动器负责部署内置 Z-AgentHub 运行环境、检查或下载本地文本模型（约 4.0 GB）与视觉模型（约 2.5 GB + 0.8 GB 投影文件，支持断点续传）、启动本地推理服务并写入配置。</div>
+  <div class="step"><b>进入主界面：</b>部署完成后自动打开 ZSearch Studio。首次启动需要网络；之后本地推理可离线运行，但搜索引擎与网页抓取本身仍需联网。</div>
+</div>
+
+<img class="shot" src="images/zsearch-launcher.png" alt="首次启动引导器">
+<div class="cap">图 1　首次启动引导器：自动部署运行环境、下载模型并拉起主界面</div>
+
+<div class="callout amber"><b>目录与数据：</b>安装目录内包含 <code>app\</code>（主程序与搜索配置）、<code>docs\</code>（使用手册与文档）、<code>assets\branding\</code>（图标与宣传图）、<code>runtime\</code>（嵌入式 Python 与 llama.cpp）以及 <code>vendor\z-agenthub\</code>。应用数据、模型与日志位于 <code>%LOCALAPPDATA%\ZSearchStudio</code>。</div>
+
+<h3>2.2 从源码构建（开发者）</h3>
+<pre style="background:#0b1b19;color:#d8f3ec;padding:4mm 5mm;border-radius:2.5mm;font-size:8.8pt;line-height:1.55;white-space:pre-wrap">lazbuild --build-all src\zsearch.lpi
+lazbuild --build-all launcher\zsearch.launcher.lpi
+powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
+  -Version 1.2.1 -PythonZip &lt;python-embed.zip&gt; -LlamaDir &lt;llama-cpu-dir&gt; -Rcedit &lt;rcedit-x64.exe&gt;</pre>
+<p>编译前先运行 <code>powershell -File tools\build_resources.ps1</code>，会从 <code>assets\branding\zsearch-studio.ico</code> 生成嵌入可执行文件的图标与版本资源，可执行文件本身即带品牌图标。</p>
+
+<!-- UI TOUR -->
+<div class="page-break"></div>
+<h2>03 界面导览：主界面与三个标签页</h2>
+<img class="shot" src="images/zsearch-agent-answer.jpg" alt="ZSearch Studio 主界面">
+<div class="cap">图 2　主界面：左侧来源池与搜索流程，中间输入与过滤条，右侧结果列表与 AI 回答</div>
+
+<table>
+  <tr><th style="width:30mm">区域</th><th>说明与常用操作</th></tr>
+  <tr><td><b>左侧栏</b></td><td>顶部是「新搜索」与「最近搜索」；中部是「Agent 来源池 · 14 个自研」，可全选/清空或单独勾选来源，排除不想用的引擎；下方「搜索流程」简要说明当前模式。</td></tr>
+  <tr><td><b>顶部输入条</b></td><td>输入要找的东西（文件、文档、电影磁力、项目清单等），点「搜索」或按 Enter；右侧有「Agent 搜索」「AI 找图」「停止」。</td></tr>
+  <tr><td><b>搜索选项行</b></td><td>「类型」选择信息/文档/文件/电影/视频/软件或自动；「站点」可限定域名深搜；「计算源」显示或切换本地模型/DeepSeek/关闭；「Agent 自动规划」默认勾选。</td></tr>
+  <tr><td><b>过滤条</b></td><td>包含词、排除词、广告/推广/优惠券过滤开关、最低分、抓页数、AI 二次判定、反馈学习、形态筛选与「重新过滤」。</td></tr>
+  <tr><td><b>搜索结果</b></td><td>每条结果带来源、标题、摘要、内容类型徽章、评分与磁力/直链；双击打开链接，单击查看详情。</td></tr>
+  <tr><td><b>右侧标签页</b></td><td>「AI 回答」显示带 <code>[编号]</code> 引用的报告；「结果详情」显示原文摘录、内容类型、查看建议、磁力/直链与缩略图；「运行日志」显示 Agent 决策与抓取过程。</td></tr>
+  <tr><td><b>底部操作栏</b></td><td>打开链接、复制链接、复制磁力、有用 +、不相关 -、导出报告、复制正文。</td></tr>
+</table>
+
+<div class="two-col">
+  <div><img class="shot-half" src="images/zsearch-studio-light.jpg" alt="浅色主题"><div class="cap">图 3　浅色主题</div></div>
+  <div><img class="shot-half" src="images/zsearch-studio-dark.jpg" alt="深色主题"><div class="cap">图 4　深色主题（右上角一键切换）</div></div>
+</div>
+
+<div class="two-col">
+  <div><img class="shot-half" src="images/zsearch-agent-detail.jpg" alt="结果详情"><div class="cap">图 5　结果详情：内容类型、查看建议与链接</div></div>
+  <div><img class="shot-half" src="images/zsearch-studio-log.jpg" alt="运行日志"><div class="cap">图 6　运行日志：Agent 规划与抓取过程</div></div>
+</div>
+
+<!-- QUICK START -->
+<h2 style="margin-top:9mm">04 快速上手：五种典型用法</h2>
+
+<h3>用法一　直接输入需求（Agent 自动搜索）</h3>
+<div class="steps">
+  <div class="step"><b>保持「Agent 自动规划」勾选</b>，在输入条写下完整需求，例如「找一部 2024 年科幻电影 4K 磁力下载」。</div>
+  <div class="step"><b>点击「搜索」或按 Enter。</b>Agent 会先判断意图与期望结果形态，再选择来源、改写检索式；右侧「运行日志」会实时显示规划理由与每一步。</div>
+  <div class="step"><b>查看结果。</b>「AI 回答」给出带引用的结论与清单；「搜索结果」按形态展示条目；点选条目看「结果详情」。</div>
+</div>
+
+<h3>用法二　找文档 / 文件 / 磁力并直接取用</h3>
+<ul>
+  <li><b>文档：</b>输入「找一份 PDF 规范文档」或「开源 AI 搜索工具 手册 PDF」；Agent 会自动加入 GitHub / 文档站点检索式，并在结果中标注「文档」。</li>
+  <li><b>磁力：</b>输入电影名 + 清晰度 + 磁力，Agent 会调度 LimeTorrents 与磁力镜像；选中条目后点底部「复制磁力」或双击打开。</li>
+  <li><b>文件：</b>输入压缩包/安装包/资源名，使用过滤条「形态」切换到文件或文档，配合包含词、排除词与最低分缩小范围。</li>
+</ul>
+
+<h3>用法三　指定站点深搜</h3>
+<ul>
+  <li>在「站点」填写域名（如 <code>github.com</code> 或 <code>docs.python.org</code>），Agent 会把检索式限定在指定站点内，并结合站点地图式抓取挖掘深层页面。</li>
+  <li>如果只想用某几个引擎，可在左侧「Agent 来源池」中取消其他来源；想完全手动控制检索式与来源，取消勾选「Agent 自动规划」。</li>
+</ul>
+
+<h3>用法四　AI 找图 / 以图搜图</h3>
+<ul>
+  <li>点击顶部「AI 找图」选择一张照片或截图，右侧会显示已选图片与识别状态；可点「重新识图」或「清除图片」。</li>
+  <li>本地视觉模型会拆解图片并生成多条中英文检索式，自动勾选图片类插件，并行搜索同款与相似图；在结果详情中直接预览缩略图、复制直链。</li>
+</ul>
+
+<h3>用法五　过滤结果与反馈学习</h3>
+<ul>
+  <li>在过滤条修改包含词、排除词、最低分或抓页数，点「重新过滤」即可立即重排，无需重新联网。</li>
+  <li>选中结果后点「有用 +」或「不相关 -」，反馈学习会记住你的偏好，下一次搜索自动调整打分。</li>
+</ul>
+
+<!-- AGENT -->
+<h2 style="margin-top:9mm">05 Agent 自动搜索与结果形态</h2>
+<p class="lead-big">你只管描述目标，搜什么、去哪搜、用什么检索式，交给 Agent 决定。</p>
+<h3>5.1 Agent 的决策流程</h3>
+<div class="steps">
+  <div class="step"><b>理解需求：</b>识别意图（信息、文档、文件、电影、视频、软件等）与期望结果形态；原始需求始终作为第一条检索式保留。</div>
+  <div class="step"><b>规划来源与改写：</b>模型输出每一步的检索式、目标引擎与目的；模型不可用时自动回退确定性规则规划，搜索不会中断。</div>
+  <div class="step"><b>并发召回与抓取：</b>多引擎并行搜索，对高分网页并发抓取正文，提取标题、正文与摘要。</div>
+  <div class="step"><b>反馈过滤与重排：</b>BM25 + 可选向量重排，再按词覆盖、必须/排除词、最低分、AI 二次判定筛选。</div>
+  <div class="step"><b>复盘补搜：</b>首轮覆盖不足（例如缺少文档、磁力或代码结果）时，Agent 自动追加补充检索并合并结果。</div>
+  <div class="step"><b>组织输出：</b>按结果形态组织回答与清单，保留来源编号；在回答头部显示 Agent 调度摘要。</div>
+</div>
+
+<h3>5.2 11 类结果形态</h3>
+<table>
+  <tr><th>形态</th><th>典型例子</th><th>查看建议</th></tr>
+  <tr><td>文档</td><td>PDF、DOC、PPT、手册、规范</td><td>优先打开原文档，详情查看摘录与直链</td></tr>
+  <tr><td>文件</td><td>ZIP/RAR/7z 压缩包、安装包</td><td>确认来源后下载，磁力可复制</td></tr>
+  <tr><td>纯文本</td><td>网页正文、问答说明</td><td>直接阅读 AI 回答与摘录</td></tr>
+  <tr><td>URL</td><td>项目主页、在线文档</td><td>双击打开链接</td></tr>
+  <tr><td>列表</td><td>合集、榜单、项目清单</td><td>按条目逐项查看</td></tr>
+  <tr><td>图片</td><td>照片、截图、同款图</td><td>详情页预览缩略图与直链</td></tr>
+  <tr><td>视频</td><td>教程、影视、演示</td><td>打开来源或复制链接</td></tr>
+  <tr><td>磁力</td><td>BT 种子 / magnet 链接</td><td>复制磁力到下载工具</td></tr>
+  <tr><td>代码</td><td>GitHub 仓库、源码</td><td>打开仓库查看 README 与安装说明</td></tr>
+  <tr><td>论文</td><td>arXiv 预印本</td><td>打开摘要页或 PDF</td></tr>
+  <tr><td>网页</td><td>普通网页与资讯</td><td>查看摘录或打开原网页</td></tr>
+</table>
+<p>过滤条的「形态」下拉框可按上述类型筛选；卡片和详情中的徽章与「查看建议」帮助你快速判断该打开、复制还是下载。</p>
+
+<!-- IMAGE -->
+<div class="page-break"></div>
+<h2>06 AI 找图 / 以图搜图</h2>
+<div class="two-col">
+  <div><img class="shot-half" src="images/zsearch-ai-image-answer.jpg" alt="AI 找图回答"><div class="cap">图 7　AI 找图：本地视觉模型拆图并给出带引用回答</div></div>
+  <div><img class="shot-half" src="images/zsearch-ai-image-detail.jpg" alt="AI 找图详情"><div class="cap">图 8　结果详情：缩略图预览、图片直链与来源</div></div>
+</div>
+<h3>6.1 操作步骤</h3>
+<div class="steps">
+  <div class="step"><b>点击顶部「AI 找图」</b>，选择本地照片或截图；也可以在输入框补充额外要求（例如「找同款杯子」「找原始出处」）。</div>
+  <div class="step"><b>本地视觉模型拆图：</b>输出概述、主体、场景、图中文字（OCR）、风格线索、关键词与多条中英文检索式。</div>
+  <div class="step"><b>自动多源搜索：</b>同时调度百度识图、必应图片、百度图片与网页/站点插件，寻找同款与相似图。</div>
+  <div class="step"><b>查看与取用：</b>结果会自动优先选中带缩略图的图片条目；详情页显示图片预览、直链与来源，可复制图片链接或打开原页面。</div>
+</div>
+<div class="callout"><b>视觉模型配置：</b>默认地址 <code>http://127.0.0.1:1234/v1</code>，模型 <code>qwen3-vl-4b-instruct</code>。可在「设置 → 视觉模型（AI 找图 / 以图搜图）」中测试连接或手动填写；安装包内置的 llama-server 可用 <code>--mmproj</code> 离线运行视觉模型。</div>
+<div class="callout amber"><b>提示：</b>识图只在本机完成，图片不会上传到在线大模型；搜索引擎的以图搜图请求会携带图片或图片链接到对应搜索引擎。</div>
+
+<!-- MODELS -->
+<h2 style="margin-top:8mm">07 本地模型、DeepSeek 与脱敏绕搜</h2>
+<h3>7.1 三种计算源</h3>
+<table>
+  <tr><th>计算源</th><th>适用情况</th><th>说明</th></tr>
+  <tr><td><b>本地模型（推荐）</b></td><td>重视隐私、需要绕开在线关键词拒绝</td><td>使用本机 llama-server / LM Studio / Ollama 等 OpenAI 兼容接口；默认模型 <code>qwen3-4b-instruct-2507</code>（Q8_0 GGUF），由安装包自动部署。</td></tr>
+  <tr><td><b>DeepSeek</b></td><td>本机没有显卡或希望更强总结</td><td>在设置中填写 API Key、模型与接口地址；Key 只保存在本机 <code>zsearch.config.json</code>。</td></tr>
+  <tr><td><b>不使用模型</b></td><td>极简/离线排障</td><td>全部流程只走规则改写、BM25 与反馈过滤，搜索不中断。</td></tr>
+</table>
+
+<h3>7.2 什么是“脱敏绕搜”</h3>
+<p>这里的“脱敏绕搜”指：<strong>把用户的原始意图留在本机，由本地模型改写成搜索引擎更容易接受的检索表达</strong>，从而减少因为固定关键词触发在线模型拒答或搜索词过窄而搜不到结果的问题。它不是破解网站或绕过法律限制。</p>
+<ul>
+  <li><b>同义改写与拆词：</b>把敏感、口语或长句改成中性描述词、行业术语、英文表达或分步关键词。</li>
+  <li><b>多轮检索式：</b>同时生成多条变体并行搜索，互为补充；结果再做相关性判定，避免跑偏。</li>
+  <li><b>站点定向与索引型来源：</b>优先搜 GitHub、arXiv、文档站点、磁力索引等垂直来源，提高直达率。</li>
+  <li><b>本地过滤：</b>抓取与判定都在本机完成；图片和查询内容默认不交给在线大模型。</li>
+</ul>
+<div class="callout amber"><b>合规边界：</b>请遵守当地法律与目标网站条款，不搜索、下载或传播违法内容；本工具只做聚合检索、改写变体、站内爬取、图片搜索与本地过滤。</div>
+
+<!-- SETTINGS -->
+<div class="page-break"></div>
+<h2>08 搜索设置详解（四张配置卡片）</h2>
+<img class="shot" src="images/zsearch-studio-settings.jpg" alt="搜索设置">
+<div class="cap">图 9　搜索设置：计算源 / 视觉模型 / 搜索与抓取 / 引擎凭证</div>
+
+<table>
+  <tr><th style="width:35mm">卡片</th><th>字段</th><th>建议</th></tr>
+  <tr><td><b>计算源（文本模型）</b></td><td>计算源类型（本地 / DeepSeek / 不使用模型）、本地模型地址、本地模型名、DeepSeek Key、DeepSeek 模型、DeepSeek 地址；可点「测试计算源」。</td><td>默认本地类型；地址保持 <code>http://127.0.0.1:1234/v1</code>。更改后点「保存」写入程序同目录 <code>zsearch.config.json</code>。</td></tr>
+  <tr><td><b>视觉模型</b></td><td>视觉模型地址、视觉模型名，可点「测试视觉」。</td><td>默认 <code>http://127.0.0.1:1234/v1</code> 与 <code>qwen3-vl-4b-instruct</code>。</td></tr>
+  <tr><td><b>搜索与抓取</b></td><td>请求超时（3–120 秒）、抓取超时、每引擎上限（1–30 条）、抓取正文页数（0–10 页）、改写变体数（1–5 条）。</td><td>网络慢时适当增大超时；追求速度可把抓页数降到 2–3。</td></tr>
+  <tr><td><b>引擎凭证（可选）</b></td><td>百度 Cookie、GitHub Token；留空即匿名访问。</td><td>百度网页对匿名访问较严格，可填入自己浏览器的 Cookie 提高召回；GitHub Token 可提高 API 额度。</td></tr>
+</table>
+
+<h3>8.1 14 个自研插件说明</h3>
+<table>
+  <tr><th>类别</th><th>插件（ID）</th><th>用途</th></tr>
+  <tr><td>通用网页</td><td>bing、so360、quark、baidu、duckduckgo（默认关闭）</td><td>中文/英文网页召回；DuckDuckGo 国内网络易超时，默认关闭。</td></tr>
+  <tr><td>垂直社区</td><td>github、arxiv、hackernews、stackoverflow</td><td>代码仓库、论文、技术讨论与问答。</td></tr>
+  <tr><td>磁力资源</td><td>limetorrents、magnet_meta</td><td>磁力/种子索引聚合。</td></tr>
+  <tr><td>图片搜索</td><td>baidu_image、bing_image、baidu_shitu</td><td>同款图片、相似图片与以图搜图。</td></tr>
+</table>
+<p>所有插件均为 Pascal 原生实现，只依赖 WinHTTP 与正则解析；单个引擎失败只记录在日志，不影响其他引擎。</p>
+
+<!-- FILTER -->
+<h2 style="margin-top:8mm">09 反馈过滤器与结果操作</h2>
+<div class="flow">
+  <span>多引擎召回</span><i>→</i><span>并发抓正文</span><i>→</i><span>BM25 重排</span><i>→</i><span>意图/词覆盖</span><i>→</i><span>必须/排除词</span><i>→</i><span>最低分</span><i>→</i><span>AI 二次判定</span><i>→</i><span>反馈学习</span>
+</div>
+<ul>
+  <li><b>包含词 / 排除词：</b>包含词命中加权；排除词命中直接拦截。广告/推广/优惠券开关用于拦截营销页面。</li>
+  <li><b>最低分：</b>分数低于阈值的条目不进入回答；默认值适合大多数场景，命中太少时可适当降低。</li>
+  <li><b>AI 二次判定：</b>由本地或 DeepSeek 模型对高分候选再做一次相关性判断，进一步减少标题党。</li>
+  <li><b>反馈学习：</b>点「有用 +」或「不相关 -」后，程序会在本机记录偏好词与来源权重，下次搜索自动生效。</li>
+  <li><b>导出报告：</b>把当前回答与结果导出为文本报告，方便贴进笔记或发给别人。</li>
+</ul>
+
+<div class="callout"><b>结果操作提示：</b>「打开链接」调用系统浏览器；「复制链接」「复制磁力」「复制正文」直接写入剪贴板；「导出报告」保存完整文本；「有用 + / 不相关 -」会即时重排当前结果。</div>
+
+<!-- FAQ -->
+<div class="page-break"></div>
+<h2>10 常见问题、数据位置与合规边界</h2>
+<h3>10.1 常见问题</h3>
+<table>
+  <tr><th style="width:46mm">问题</th><th>处理办法</th></tr>
+  <tr><td>首次启动一直显示下载模型</td><td>确认网络可用；模型支持断点续传。若本机已有 <code>qwen3-4b-instruct-2507</code> 或视觉模型，可用环境变量 <code>ZSEARCH_MODEL_PATH</code> / <code>ZSEARCH_VISION_MODEL_PATH</code> / <code>ZSEARCH_VISION_MMPROJ_PATH</code> 指定复用。</td></tr>
+  <tr><td>本地模型未连接</td><td>确认 llama-server 或 LM Studio 正在监听 <code>127.0.0.1:1234</code>；到「设置 → 计算源」点「测试计算源」。模型不可用时搜索会自动降级规则模式。</td></tr>
+  <tr><td>某个引擎没有结果</td><td>查看「运行日志」；百度网页与部分磁力镜像可能受网络与安全验证影响，单个引擎失败不会影响其他引擎。可在左侧来源池只保留可用来源。</td></tr>
+  <tr><td>关键词被搜索引擎拒绝</td><td>保持 Agent 自动规划，让本地模型改写检索式；开启或填写站点定向；尝试英文术语或垂直来源。也可配置自己的本地模型做更灵活改写。</td></tr>
+  <tr><td>AI 找图没有识别</td><td>到「设置 → 视觉模型」点「测试视觉」，确认视觉模型名与地址；模型首次加载需要数秒，稍等后点「重新识图」。</td></tr>
+  <tr><td>如何完全离线？</td><td>首次部署后本地推理可离线；但搜索引擎、网页抓取和图片搜索本身需要联网。</td></tr>
+</table>
+
+<h3>10.2 数据与配置文件位置</h3>
+<ul>
+  <li>程序目录：<code>&lt;安装目录&gt;\app\zsearch.config.json</code>（搜索配置、计算源、引擎凭证；请勿外传）。</li>
+  <li>应用数据：<code>%LOCALAPPDATA%\ZSearchStudio</code>（Z-AgentHub 运行环境、模型、日志）。</li>
+  <li>卸载：开始菜单「卸载 ZSearch Studio」或 Windows「应用和功能」；卸载默认保留数据，脚本参数 <code>-PurgeData</code> 可一并清理。</li>
+</ul>
+
+<h3>10.3 合规边界</h3>
+<div class="callout amber">
+  本项目只做聚合检索、查询改写、站内爬取、图片搜索与本地过滤；不绕过任何法律与平台禁令。请自行遵守目标网站条款与当地法律，不搜索、下载或传播违法内容；使用 DeepSeek 在线接口时，查询与抓取内容会发送给该服务，请注意隐私。
+</div>
+
+<!-- CLI -->
+<h2 style="margin-top:8mm">11 命令行、自检与版本信息</h2>
+<h3>11.1 桌面程序命令行</h3>
+<pre style="background:#0b1b19;color:#d8f3ec;padding:4mm 5mm;border-radius:2.5mm;font-size:8.8pt;line-height:1.55;white-space:pre-wrap">zsearch.exe --selftest --out=selftest.txt
+zsearch.exe --smoke --out=smoke.json --shotdir=shots
+zsearch.exe --cli --query="开源 AI 搜索工具" --provider=local --out=result.json
+zsearch.exe --cli --query="2024 科幻电影 4K 磁力" --site=example.org --out=result.json
+zsearch.exe --auto-image=photo.jpg --shot=find.bmp --tab=detail</pre>
+<ul>
+  <li><code>--selftest</code>：运行离线自检（1.2.1 为 48 项，覆盖 HTML 清洗、BM25、意图识别、Agent 规划、形态分类、反馈过滤等）。</li>
+  <li><code>--smoke</code>：界面冒烟测试并输出截图（33 项）。</li>
+  <li><code>--cli</code>：无界面运行一次搜索并输出 JSON；默认 Agent 模式，<code>--manual</code> 切回手动模式。</li>
+  <li><code>core\search_cli.py</code>：Python 搜索内核与 11 个文本插件命令行，适合二次开发。</li>
+</ul>
+
+<h3>11.2 版本与获取更新</h3>
+<table>
+  <tr><th>项目</th><th>信息</th></tr>
+  <tr><td>版本</td><td>1.2.1（品牌图标、安装器品牌化、使用手册与宣传物料）</td></tr>
+  <tr><td>开源仓库</td><td>github.com/PassByYou888/ZSearch-Studio · gitee.com/passbyyou888/ZSearch-Studio</td></tr>
+  <tr><td>项目主页</td><td>zpascal.net/project.html?id=zsearch-studio</td></tr>
+  <tr><td>许可证</td><td>MIT License</td></tr>
+  <tr><td>运行环境</td><td>Windows x64；Lazarus 4.8 / FPC 3.2.2 原生 LCL 界面；内置嵌入式 Python 3.12 与 llama.cpp 运行时</td></tr>
+</table>
+
+<div class="footer-note">ZSearch Studio 使用手册 · 版本 1.2.1 · 2026-12-26 · 为自由而搜，AI 时代的个人深度搜索台。</div>
+
+</body>
+</html>

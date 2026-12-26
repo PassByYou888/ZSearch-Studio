@@ -1,11 +1,12 @@
 ﻿# Build ZSearch Studio Windows installer (7z SFX, per-user install, no admin required).
 param(
-    [string]$Version = "1.2.0",
+    [string]$Version = "1.2.1",
     [string]$LlamaDir = "",
     [string]$VulkanDir = "",
     [string]$PythonZip = "",
     [string]$OutputDir = "",
     [string]$SfxModule = "",
+    [string]$Rcedit = "",
     [string]$Lazbuild = "",
     [int]$Compression = 7,
     [switch]$SkipBuild
@@ -47,6 +48,12 @@ if (-not (Test-Path $LlamaDir)) { throw "请用 -LlamaDir 指定包含 llama-ser
 if (-not (Test-Path (Join-Path $LlamaDir "llama-server.exe"))) { throw "LlamaDir 中缺少 llama-server.exe：$LlamaDir" }
 if (-not $PythonZip -or -not (Test-Path $PythonZip)) { throw "请用 -PythonZip 指定 python-embed-amd64.zip" }
 
+if (-not $Rcedit) {
+    foreach ($cand in @((Join-Path $PSScriptRoot "rcedit-x64.exe"), (Join-Path $Repo "tools\rcedit-x64.exe"), $env:RCEDIT_EXE)) {
+        if ($cand -and (Test-Path -LiteralPath $cand)) { $Rcedit = $cand; break }
+    }
+}
+
 $Stage = Join-Path $OutputDir "stage"
 $Payload = Join-Path $Stage "payload"
 if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
@@ -57,7 +64,7 @@ New-Item -ItemType Directory -Path (Join-Path $Payload "runtime\llama\cpu") -For
 Write-Host "== 组装安装负载 =="
 Copy-Item $LauncherExe (Join-Path $Payload "ZSearch Studio.exe")
 Copy-Item $MainExe (Join-Path $Payload "app\zsearch.exe")
-foreach ($f in @("core", "vendor", "docs", "runtime\bootstrap.py", "README.md", "README_en.md", "LICENSE", "llms.txt")) {
+foreach ($f in @("core", "vendor", "docs", "assets", "runtime\bootstrap.py", "README.md", "README_en.md", "LICENSE", "llms.txt")) {
     $src = Join-Path $Repo $f
     if (-not (Test-Path $src)) { continue }
     $dst = Join-Path $Payload $f
@@ -108,13 +115,24 @@ try {
 $SetupExe = Join-Path $OutputDir ("ZSearchStudio-Setup-{0}.exe" -f $Version)
 if (Test-Path $SetupExe) { Remove-Item $SetupExe -Force }
 $ConfigFile = Join-Path $Stage "sfx-config.txt"
+$SfxUse = $Sfx
+$BrandIcon = Join-Path $Repo "assets\branding\zsearch-studio.ico"
+if ($Rcedit -and (Test-Path -LiteralPath $Rcedit) -and (Test-Path -LiteralPath $BrandIcon)) {
+    $SfxBranded = Join-Path $Stage "7zS-branded.sfx"
+    Copy-Item -LiteralPath $Sfx -Destination $SfxBranded -Force
+    & $Rcedit $SfxBranded --set-icon $BrandIcon --set-version-string "ProductName" "ZSearch Studio" --set-version-string "FileDescription" "ZSearch Studio Setup" --set-version-string "CompanyName" "Z-Studio" --set-file-version ("{0}.0" -f $Version) --set-product-version ("{0}.0" -f $Version) | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "rcedit 写入安装器图标失败（退出码 $LASTEXITCODE）" }
+    $SfxUse = $SfxBranded
+} else {
+    Write-Warning "未找到 rcedit，生成的安装包将使用 SFX 默认图标（用 -Rcedit 指定 rcedit-x64.exe）"
+}
 $outStream = [System.IO.File]::Create($SetupExe)
 try {
-    foreach ($part in @($Sfx, $ConfigFile, $Archive)) {
+    foreach ($part in @($SfxUse, $ConfigFile, $Archive)) {
         $bytes = [System.IO.File]::ReadAllBytes($part)
         $outStream.Write($bytes, 0, $bytes.Length)
     }
 } finally { $outStream.Close() }
 if (-not (Test-Path $SetupExe)) { throw "生成安装程序失败" }
 $len = (Get-Item $SetupExe).Length
-Write-Host ("安装程序已生成：{0}（{1:N1} MB）" -f $SetupExe, ($len / 1MB))
+Write-Host ("安装程序已生成：{0}（{1:N1} MB）" -f $SetupExe, ($len / 1MB))
