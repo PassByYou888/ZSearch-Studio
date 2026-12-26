@@ -1,59 +1,65 @@
-# ZSearch Studio
+# ZSearch Studio 1.1
 > Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**A standalone Windows desktop AI deep-search tool: a native Lazarus + FPC UI, 11 self-built search plugins, search-while-crawling, a feedback filter, and a local LLM deployed automatically via a bundled Z-AgentHub runtime. MIT licensed.**
+**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI, 14 self-built search plugins, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
 
 ## What this repository is for
 
-- **Deep retrieval when a single search is not enough**: aggregates Bing, 360, Quark, GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents and a magnet meta-search plugin (Baidu and DuckDuckGo are optional), with site-scoped deep search, query rewriting and multiple query variants.
-- **Local LLM first**: the default compute source is a local `qwen3-4b-instruct-2507` Q8_0 GGUF model, so rewriting, relevance judging and cited answers stay on your machine. A DeepSeek endpoint can be configured as an alternative.
-- **Search + crawl + feedback loop**: parallel multi-engine recall, concurrent page fetching, BM25 plus optional embedding rerank, then a second-pass filter using intent classification, term coverage, required/excluded words, minimum score, optional AI judging and useful/irrelevant feedback learning. Results are labeled as info, document, file, movie, video or software.
-- **Installer and source**: a Windows installer (7z SFX, per-user, no administrator rights) whose launcher deploys the bundled Z-AgentHub runtime, downloads the local model with resume support, starts the local inference server and opens the desktop tool.
-- **Portable and hackable**: the UI only needs Lazarus LCL; `core/` uses only the Python standard library; the Z-AgentHub runtime is a pinned snapshot under `vendor/z-agenthub/`.
+- **Deep retrieval that takes another route when the first attempt fails**: the desktop app bundles 14 self-built plugins — Bing, 360, Quark, Baidu, DuckDuckGo (optional), GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents, magnet meta, Baidu Images, Bing Images and Baidu Shitu (reverse image search). It supports site-scoped deep search, query rewriting and multiple variants.
+- **Local models first, avoiding online-model keyword refusals**: by default `qwen3-4b-instruct-2507` (Q8_0 GGUF) runs locally for query rewriting, relevance checks and cited answers; DeepSeek API or rule-only mode are also supported.
+- **AI image search / reverse image lookup**: pick or attach a photo; the local vision model (default `qwen3-vl-4b-instruct`) decomposes it into summary, subject, scene, in-image text, style clues, keywords and several search queries. The tool then auto-selects image plugins, recalls web/image/reverse-image results in parallel, caches thumbnails for inline preview in the detail pane, and produces a cited AI answer.
+- **Search-while-crawling + feedback filter loop**: parallel recall, concurrent page fetching, BM25 and optional vector rerank, then intent classification, term coverage, include/exclude words, minimum score, optional AI re-judging and useful/irrelevant feedback learning, with output kinds info, document, file, movie, video and software.
+- **Redesigned UI following the upgraded Z-Studio 2.12 visual system**: semantic color palette, sidebar + card layout, custom-drawn rounded cards and buttons, light/dark themes, and a four-card settings window (text model, vision model, search & crawl, engine credentials), all maintained as `.lfm` + `.pas` pairs.
+- **Installer and source in one repo**: Windows 7z SFX installer unpacks per-user without admin rights; the Lazarus launcher deploys Z-AgentHub, downloads/checks the local text and vision models, starts local inference, then opens the app.
+- **Portable and hackable**: the desktop app only depends on Lazarus LCL; `core/` uses only the Python standard library; Z-AgentHub is pinned under `vendor/z-agenthub/`.
 
 ### Typical uses
 
-- You need documents, tutorials, papers, software or magnet links and ordinary result pages are too shallow.
-- You want query rewriting and summaries handled by a local model instead of an online service.
-- You want to type a request into one desktop program and receive a search report.
-- You want to embed the search engine into your own tool or service through `core/` and the prefix-style CLI.
+- Deep results for docs, tutorials, papers, software and magnet resources where the first search page is too thin.
+- Identify a photo/screenshot and find its source, matching product or similar images.
+- Keep queries, images and fetched pages on local models instead of online LLM APIs.
+- Use the search core from your own tools through the prefix-style CLI in `core/`.
 
 ## Repository layout
 
 ```text
-src/                  Lazarus/FPC desktop app (.lfm + .pas pairs)
-launcher/             Lazarus/FPC launcher with first-run progress and model download
-core/                 stdlib-only Python search engine, 11 plugins and search_cli.py
-runtime/bootstrap.py  deploys Z-AgentHub, downloads the model, starts inference, writes config
-vendor/z-agenthub/    bundled Z-AgentHub runtime snapshot (search subsystem removed)
-installer/            install scripts and 7z SFX configuration
-tools/                build scripts: compile, assemble payload, build installer
-docs/                 user guide, UI design notes, search guide and real screenshots
+src/                  Lazarus/FPC desktop app (.lfm + .pas pairs; vision + custom controls units)
+launcher/             Lazarus/FPC first-run launcher (bootstrap progress, model download, start app)
+core/                 Python stdlib search kernel, 11 text plugins and CLI (search_cli.py)
+runtime/bootstrap.py  Local environment bootstrap: Z-AgentHub, text/vision models, inference, config
+vendor/z-agenthub/    Bundled Z-AgentHub runtime snapshot (search subsystem removed)
+installer/            Installer scripts and 7z SFX config
+tools/                Build scripts: compile, stage payload, generate installer
+docs/                 User guide, UI design, search guide and real screenshots
+src/zsearch.lpi       Main project; launcher/zsearch.launcher.lpi is the launcher project
 ```
 
 ## Quick start
 
 ### Installer
 
-1. Download `ZSearchStudio-Setup-1.0.0.exe` from Releases and run it (installs per user by default).
-2. Open **ZSearch Studio** from the Start Menu or desktop. The launcher deploys the bundled Z-AgentHub runtime, checks or downloads the local model (about 4.0 GB, resumable), starts local inference and writes the app config.
-3. The main window opens automatically. The first launch needs network access; after that searching and filtering work offline (search engines themselves still need network).
+1. Download `ZSearchStudio-Setup-1.1.0.exe` from Releases and run it (installs per user by default).
+2. Launch **ZSearch Studio** from Start Menu or Desktop: the launcher deploys the bundled Z-AgentHub, checks/downloads the local text model (~4.0 GB) and vision model (~2.5 GB + 0.8 GB projector, resumable), starts local inference and writes config.
+3. The main window opens when ready. Type a request to search, or click **AI 找图** and choose an image. First launch needs network; afterwards local inference is offline-capable (search engines and page fetching still need network).
 
 ### Build from source
 
 ```powershell
+# Desktop app and launcher (Lazarus 4.8 / FPC 3.2.2)
 lazbuild --build-all src\zsearch.lpi
 lazbuild --build-all launcher\zsearch.launcher.lpi
 ```
 
 ```powershell
+# Build Windows installer (needs 7-Zip, embedded Python zip and a llama.cpp Windows directory)
 powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
-  -Version 1.0.0 `
+  -Version 1.1.0 `
   -PythonZip tools\.cache\python-3.12.9-embed-amd64.zip `
-  -LlamaDir tools\.cache\llama-cpu
+  -LlamaDir tools\.cache\llama-cpu `
+  -SfxModule tools\cache\7zS.sfx
 ```
 
-### Run the search core CLI
+### Use the Python search core CLI
 
 ```powershell
 python core\search_cli.py --config core\zsearch.config.example.json status
@@ -62,42 +68,49 @@ python core\search_cli.py --config core\zsearch.config.example.json ai "What is 
 python core\search_cli.py --config core\zsearch.config.example.json site https://docs.python.org "asyncio event loop" --max-pages 8
 ```
 
-The desktop executable also supports headless modes: `zsearch.exe --cli --query="..." --provider=local --out=result.json`, `--selftest`, `--smoke`, `--live="..." --shot=live.bmp`.
+The desktop executable also accepts headless flags: `--cli --query="..." --provider=local --out=result.json`, `--selftest`, `--smoke`, `--live="..." --shot=live.bmp`, and `--auto-image=<path> --shot=find.bmp --tab=answer|detail|log`.
 
 ## Plugins and feedback filter
 
-- Built-in plugins: `bing`, `so360`, `quark`, `baidu` (off by default, cookie configurable), `duckduckgo`, `github`, `arxiv`, `hackernews`, `stackoverflow`, `limetorrents`, `magnet_meta`.
-- All plugins live in `core/search_plugins/` and use only `urllib` plus regex parsing. Adding an engine means subclassing `SearchPlugin` and appending it to `builtin_plugins()`.
-- Three compute sources: local model (default), DeepSeek API, or rule-only. If the local model is unavailable the pipeline falls back to rule rewriting and term-coverage scoring without aborting.
-- Output kinds: info, document, file, movie, video, software; site-scoped deep search, include/exclude words, minimum score, fetch top-N, export and feedback history are supported.
+- Desktop plugins (14): `bing`, `so360`, `quark`, `baidu` (often needs Cookie), `duckduckgo` (off by default; often unreachable from mainland networks), `github`, `arxiv`, `hackernews`, `stackoverflow`, `limetorrents`, `magnet_meta`, `baidu_image`, `bing_image`, `baidu_shitu`.
+- All desktop plugins are native Pascal using WinHTTP and regex parsing, with no third-party search SDK.
+- Compute source: local model (default), DeepSeek API, or rule-only. If the local model is unavailable, the pipeline degrades to rule rewriting and lexical scoring instead of failing.
+- Vision model is configured separately (default `http://127.0.0.1:1234/v1`, `qwen3-vl-4b-instruct`) in the settings window's Vision Model card, with connection test and model discovery.
+- Output kinds: info, document, file, movie, video, software. Image mode keeps image items and selects the first image item with a cached thumbnail; the detail pane shows preview, direct image URL and source.
+- `core/` keeps 11 text plugins for CLI and reuse; the 1.1 desktop 14-plugin set and AI image search live in `src/`.
 
-## Runtime and boundaries
+## Runtime & installation notes
 
-- The installer targets Windows x64 and installs under the current user profile. It contains `runtime/python` (embedded Python), `runtime/llama/cpu` (self-built llama.cpp server) and `vendor/z-agenthub`.
-- The bootstrap reuses an existing model through `ZSEARCH_MODEL_PATH` (for example an LM Studio model directory); otherwise it downloads `lmstudio-community/Qwen3-4B-Instruct-2507-GGUF` from ModelScope and falls back to the HuggingFace mirror.
-- If a compatible local inference server already listens on `127.0.0.1:1234`/`12345`, the bootstrap reuses it; otherwise it starts the bundled `llama-server` and writes `app/zsearch.config.json`.
-- Application data lives under `%LOCALAPPDATA%\ZSearchStudio` (Z-AgentHub runtime, model, logs).
+- Windows x64, per-user install; bundles `runtime/python` (embedded Python), `runtime/llama/cpu` (llama.cpp server) and `vendor/z-agenthub`.
+- `ZSEARCH_MODEL_PATH` / `ZSEARCH_VISION_MODEL_PATH` / `ZSEARCH_VISION_MMPROJ_PATH` reuse existing local models (for example LM Studio files); otherwise models are downloaded from ModelScope with HuggingFace mirror fallback.
+- Existing compatible local inference on `127.0.0.1:1234`/`12345` is reused; otherwise the bundled `llama-server` starts text inference (CPU fallback / Vulkan GPU) and vision inference with `--mmproj`, then writes `app/zsearch.config.json`.
+- App data lives in `%LOCALAPPDATA%\ZSearchStudio`.
 
-## Status and limits
+## Status & boundaries
 
-- Verified: full Lazarus 4.8 / FPC 3.2.2 build of the app and launcher on Windows x64; Python 3.14 core CLI plugin listing and offline unit tests; installer script and 7z SFX installation; local model loading and a session through the bootstrap.
-- Cross-platform: written with Lazarus/FPC, tested on Windows x64 only; Linux and macOS are untested.
-- Baidu and some magnet mirrors may be unavailable due to verification pages or network conditions; a failing engine is reported in `errors` and does not stop others.
-- Answer quality depends on the chosen local model and available memory/VRAM. GPU acceleration requires a Vulkan/CUDA llama.cpp build; the default installer bundles the CPU build.
-- This project does not bypass laws or platform rules. It performs aggregated retrieval, query variants, on-site crawling and local filtering; follow target-site terms and local laws.
-
+- Verified on Windows x64 with Lazarus 4.8 / FPC 3.2.2: full build, `--selftest` all PASS, `--smoke` 23/23 PASS, real local vision-model AI image search (about 3 s analysis, about 13 s end-to-end) returning Baidu Shitu matching products and similar images.
+- Cross-platform: written in Lazarus/FPC but only tested on Windows x64; Linux/macOS untested.
+- Baidu web and some magnet mirrors may hit verification walls; a failing engine is logged without blocking others.
+- Answer quality depends on the chosen local model and RAM/VRAM; GPU acceleration requires a llama.cpp build with Vulkan/CUDA, while the installer ships the CPU build by default.
+- The project does not bypass laws or platform restrictions; it performs aggregation, query variants, page fetching, image search and local filtering. Follow target-site terms and local laws.
 
 ## Screenshots
 
-First-run bootstrap (deploys the bundled runtime, checks/downloads the model, launches the app):
+First-run launcher:
 
-![First-run bootstrap](docs/images/zsearch-launcher.png)
+![First-run launcher](docs/images/zsearch-launcher.png)
 
-Main window, light and dark themes:
+Redesigned main window (light / dark, Z-Studio 2.12 visual language):
 
 ![Main window light](docs/images/zsearch-studio-light.jpg)
 
 ![Main window dark](docs/images/zsearch-studio-dark.jpg)
+
+AI image search live run (local vision model decomposes a mug photo, searches web/images/Baidu Shitu and answers with citations):
+
+![AI image search answer](docs/images/zsearch-ai-image-answer.jpg)
+
+![AI image search detail with preview and matching product](docs/images/zsearch-ai-image-detail.jpg)
 
 Settings, result detail and run log:
 
@@ -107,20 +120,18 @@ Settings, result detail and run log:
 
 ![Run log](docs/images/zsearch-studio-log.jpg)
 
-Multi-engine aggregation and in-site deep search:
+Core search pipeline records (Python `core/` CLI and earlier release records):
 
 ![Multi-engine aggregation](docs/images/search-multi-engine.jpg)
 
-![In-site deep search](docs/images/search-site-deep.jpg)
+![Site-scoped deep search](docs/images/search-site-deep.jpg)
 
-![AI answer with citations](docs/images/search-ai-answer.jpg)
+![Cited AI answer](docs/images/search-ai-answer.jpg)
 
 ## License
 
-MIT License, see [LICENSE](LICENSE). The bundled Z-AgentHub runtime snapshot is also MIT licensed; llama.cpp is MIT licensed.
+MIT License, see [LICENSE](LICENSE). The bundled Z-AgentHub snapshot is MIT licensed; llama.cpp is MIT licensed; Qwen3 models follow their respective open-source licenses.
 
-## About the author
+## About
 
-老张 (QQ: 600585). Built so individuals can own a local, explainable deep-search loop that is not easily blocked by a single keyword refusal. Issues and PRs are welcome; compile and verify before adopting.
-
-Maintained since 2026.
+Maintained by Lao Zhang since 2026. Issues and PRs are welcome; please build and verify before adopting.

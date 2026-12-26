@@ -1,91 +1,89 @@
-# ZSearch Studio 界面设计说明（Lazarus + FPC / LCL）
+# ZSearch Studio 1.1 界面设计说明（Lazarus + FPC / LCL）
 
-本文记录 ZSearch Studio 的界面工艺，遵循 Z 系 LCL 现行标准：文本 `.lfm` 窗体文件与
-`.pas` 成对保存，禁止纯代码拼全部控件，正文不小于 12pt，使用真实截图做视觉复验。
+本文记录 ZSearch Studio 1.1 的界面工艺与控件台账，遵循 Z 系 LCL 现行标准与 `92_TOOL_PRODUCT_DESIGN`
+工具即产品体系：文本 `.lfm` 窗体文件与 `.pas` 成对保存，禁止纯代码拼全部控件，正文不小于 12pt，
+自绘控件只在 `TZSPanel` / `TZSButton` 中扩展，所有视觉结论以真实截图复验为准。
 
-## 1. 窗体与源码对应
+## 1. 视觉语言与布局原则
+
+- 视觉体系：Z-Studio 2.12 语义色板（浅色背景 `#F4F7FA`、卡片 `#FFFFFF`、强调色 `#0D7C66`；深色背景 `#0E131A`、卡片 `#161D27`、强调色 `#2DD4BF`）。
+- 布局：左侧固定 256px 导航栏 + 右侧主工作区；工作区自上而下为顶栏、Hero 搜索卡、图片卡（AI 找图时出现）、过滤条、左右分栏（结果卡片列表 + AI 回答/结果详情/运行日志）与底部操作栏。
+- 工具定位：不是一次性 Demo，而是可独立传播的桌面产品；主操作「开始搜索 / AI 找图 / 重新过滤」始终在视线内，搜索框占位提示使用叠放的 `LblQueryHint`，避免输入区出现大片空白。
+- 按钮语义：`TZSButton.ButtonKind` 0 主按钮、1 次按钮、2 幽灵按钮、3 柔和按钮、4 危险按钮、5 页签；自绘时先填父背景再绘圆角，`DoubleBuffered=True`，消除深色主题白边与白角。
+
+## 2. 窗体与源码对应
 
 | 窗体 | 设计文件 | 代码文件 | 用途 |
 | --- | --- | --- | --- |
-| 主窗体 | `src\zsearch.main.lfm` | `zsearch.main.pas` | 搜索、结果、回答、日志、导出 |
-| 设置窗体 | `src\zsearch.settingsform.lfm` | `zsearch.settingsform.pas` | 计算源、抓取规模、凭证配置 |
+| 主窗体 | `src\zsearch.main.lfm` | `src\zsearch.main.pas` | 搜索、AI 找图、结果列表、回答、详情、日志、导出 |
+| 设置窗体 | `src\zsearch.settingsform.lfm` | `src\zsearch.settingsform.pas` | 计算源、视觉模型、搜索与抓取、引擎凭证 |
+| 启动器窗体 | `launcher\zsearch.launcherform.lfm` | `launcher\zsearch.launcherform.pas` | 首次启动部署运行时、下载文本与视觉模型、打开主程序 |
 
-- 主窗体根类名 `TSearchMainForm`，设置窗体根类名 `TSettingsForm`。
-- 两个 `.lfm` 根节点均声明 `OnCreate`，关闭事件在主窗体声明 `OnCloseQuery` 与 `OnShow`。
-- 主程序工程 `src/zsearch.lpi` 登记全部 10 个核心单元；启动器工程 `launcher/zsearch.launcher.lpi` 登记 `zsearch.launcherform.pas`（`.lfm` 成对）。
+- 主窗体根类名 `TSearchMainForm`（1360×900），设置窗体根类名 `TSettingsForm`（860×840）。
+- 自绘控件单元 `src\zsearch.ui.pas` 提供 `TZSPanel` 圆角卡片与 `TZSButton` 自绘按钮；主题单元 `src\zsearch.theme.pas` 提供浅深语义色板与父背景查询。
+- 视觉分析单元 `src\zsearch.image.pas` 提供 `TAnalyzeResult`、`TAnalyzeThread`、`AnalyzeImage`、`ParseVisionAnalysis`、`AnalysisToText/Context/KeywordsText`、`TestVisionModel`、`DiscoverVisionModel`。
 
-## 2. 主窗体布局
+## 3. 主窗体控件台账
 
-自上而下分五个区域：
+- 侧栏：`SidebarPanel` 品牌区（`ShapeBrandMark`/`LblBrand`/`LblBrandSub`）；`BtnNewSearch` 新搜索；`ListHistory` 最近搜索；`ChkListEngines` 14 个自研插件复选清单，配 `BtnAllEngines`/`BtnNoEngines`；底部 `LblSideCardTitle`/`LblSideTip`/`LblSideFooter` 说明流程与版本。
+- 顶栏：`HeaderPanel` 内 `LblPageTitle`/`LblTagline` 与 `BtnGuide`/`BtnTheme`/`BtnSettings` 三个幽灵按钮。
+- Hero 搜索卡：`HeroCard` 内 `EditQuery` 输入需求，`LblQueryHint` 叠层占位提示（编辑或点击即隐藏）；`BtnSearch`/`BtnImageSearch`/`BtnStop` 三个主操作；`ComboIntent` 类型、`EditSite` 站点、`ComboProvider` 计算源。
+- 图片卡：`ImageHost` + `ImageCard`，仅在 AI 找图时显示；`ImageThumb` 本地缩略图、`LblImageName` 文件名、`LblImageSummary` 识图摘要；`BtnAnalyzeAgain` 重新识图、`BtnClearImage` 清除图片。
+- 过滤条：`FilterCard` 内 `EditInclude` 包含词、`EditExclude` 排除词（`RefreshFilterHints` 恢复占位提示）、`ComboMinScore` 最低分、`ComboFetchTopN` 抓取页数、`ChkAiFilter` AI 二次判定、`ChkFeedback` 反馈学习、`BtnRefilter` 重新过滤；下方 `LblFilterStatus` 显示过滤统计与耗时。
+- 结果列：`ListResults` 用 `OnDrawItem` 自绘结果卡片（标题、来源与评分、摘要、保留/拦截标签、图片槽位）；`EmptyPanel` 及 `LblEmptyTitle`/`LblEmptyDesc`/`LblEmptyTags` 显示空状态与修复建议；`LblResultsTitle`/`LblResultsMeta` 显示计数。
+- 右侧栏：`TabBar` 内 `LblTabAnswer`/`LblTabDetail`/`LblTabLog` 三个自绘页签；`MainPages`（`ShowTabs=False`）承载 `MemoAnswer` AI 回答、`TabDetail`（`ImagePreview` 图片预览 + `MemoDetail` 详情）、`MemoLog` 运行日志。
+- 底栏：`BottomPanel` 内 `BtnOpenUrl`/`BtnCopyUrl`/`BtnCopyMagnet`/`BtnUp`/`BtnDown`/`BtnExport`，以及 `LblPhase` 阶段与 `ProgressSearch` 进度条。
+- 对话框：`OpenImageDialog` 选择图片，`ExportDialog` 导出报告。
 
-1. 顶部标题区：产品名、副标题、深色主题、设置、使用说明。
-2. 搜索需求区：需求输入、结果类型、指定站点、计算源、开始搜索、停止。
-3. 引擎插件区：11 个插件复选清单，配全选与清空。
-4. 过滤区：必须包含、排除词、最低分、抓取页数、AI 二次判定、反馈学习、重新过滤。
-5. 结果区：自定义页签条 + `AI 回答 / 结果详情 / 运行日志` 三页，底部状态面板。
+## 4. 设置窗体控件台账
 
-结果区操作按钮：打开链接、复制链接、复制磁力、有用 +、不相关 −、导出报告。
+- 计算源（文本模型）：`ComboProvider`、`EditLocalUrl`、`EditLocalModel`、`EditDsKey`、`EditDsModel`、`EditDsBase`、`LblDsHint`；`LblDsHint` 关闭 `AutoSize` 并换行，修复右侧截断。
+- 视觉模型（AI 找图/以图搜图）：`EditVisionUrl`、`EditVisionModel`、`LblVisionHint`、`BtnTestVision`，支持测试连接与自动发现模型。
+- 搜索与抓取：`EditTimeout`、`EditFetchTimeout`、`EditMaxPerEngine`、`EditFetchTopN`、`EditMaxVariants`、`LblRuntimeHint`。
+- 引擎凭证：`EditBaiduCookie`、`EditGithubToken`，仅写入本机配置。
+- 底栏：`LblTestResult`、`BtnTestProvider`、`BtnSave`、`BtnCancel`。
 
-## 3. 控件选用与工艺
+## 5. 主题与交互约定
 
-| 控件 | 用途 | 工艺要点 |
-| --- | --- | --- |
-| `TEdit` | 搜索需求、站点、词表 | 进入窗体用 `ActiveControl` 设焦点 |
-| `TComboBox` | 结果类型、计算源 | 固定下拉项，不开放自由输入 |
-| `TCheckListBox` | 11 个引擎插件 | 短标签，避免右侧截断 |
-| `TPageControl` + `TTabSheet` | 三页内容 | `ShowTabs=False`，页签自绘 |
-| `TPanel` 页签条 | AI 回答 / 结果详情 / 运行日志 | 标签 `Tag=3` 映射强调色 |
-| `TStringGrid` | 结果表 | `OnDrawCell` 自绘，`DrawTextW` 渲染中文 |
-| `TMemo` | AI 回答、运行日志 | 只读，保留滚动条 |
-| `TStatusBar` 替代品 | 底部状态 | 改用 `TPanel`，避免深色白条 |
-
-- 底部状态用 `TPanel` 而不是 `TStatusBar`，解决 Win32 深色主题下白色状态条问题。
-- 页签用 `TPanel + TLabel` 自绘，激活标签加粗并着强调色，浅深主题一致。
-- 结果表列宽按主窗体宽度自适应，来源列不再被截断。
-
-## 4. 主题系统
-
-`zsearch.theme.pas` 统一管理浅色与深色两套颜色：
-
-- 背景、面板、输入框、表格、按钮、禁用态、强调色、状态色集中定义。
-- 通过控件 `Tag` 标记语义：`Tag=1` 面板背景，`Tag=3` 强调色标签。
-- 切换主题后遍历控件重设颜色，并同步刷新页签高亮与状态栏。
-- 字体：界面正文不小于 12pt，中文使用微软雅黑优先。
-
-## 5. 截图与视觉复验
-
-- 桌面不可见会话下 `BitBlt`、`PrintWindow` 会得到全黑图。
-- 采用 `WM_PRINT`（`lParam=$3C`，含子控件与擦除背景）绘制到内存位图。
-- 按 `GetWindowRect` 与 `GetWindowOrigin` 裁剪客户区，逐行拷贝像素保存 BMP。
-- 截图后统一转 JPG 入库 `docs/images`，已复验浅色、深色、详情、日志、设置五张。
-- 视觉验收点：无白条、无乱码、文字不截断、按钮对齐、弹窗完整不裁切。
-
-## 6. 交互约定
-
-- 回车开始搜索；双击结果打开链接。
-- 搜索在后台线程执行，主线程只更新状态与结果，避免界面假死。
-- 「重新过滤」只走规则与反馈，不重新联网，不调用 AI。
-- 关闭窗体时若正在搜索，弹出确认并安全停止后台任务。
+- `zsearch.theme.pas` 统一管理浅色/深色两套语义色；切换主题后遍历控件重设颜色，并刷新自绘列表、页签高亮与底栏。
+- 字体：正文不小于 12pt，中文使用微软雅黑优先；搜索框、过滤框、摘要与详情正文保持一致行距。
+- 回车开始搜索；搜索在后台线程执行，主线程仅通过定时器更新状态、卡片列表与详情，避免界面假死。
+- 选择图片后先压缩（超过 2MB 或非 jpg/png 时用 `TJPicture/TJPEGImage` 缩到最长边 1280、质量 88），再在后台调用本地视觉模型；识图完成后自动勾选图片插件并发起多引擎搜索。
+- 图片模式下：跳过 API/磁力等无关引擎与 DuckDuckGo，最多使用 3 条视觉检索式；规则过滤保留 `Kind='image'` 条目并给出 `baidu_shitu` 0.82 / 其他图片 0.62 的保底分；完成后优先选中带本地缩略图的图片结果，直接在详情页显示预览图。
+- 「重新过滤」只走规则与反馈，不重新联网，不调用 AI；关闭窗体时若正在搜索，弹出确认并安全停止后台任务。
 - 设置窗体打开时回填当前配置，保存后立即生效并写回配置文件。
 
-## 7. 相关文档
+## 6. 截图与视觉复验
 
-- [ZSearch Studio 使用说明](ZSEARCH_STUDIO.md)
-- [原生桌面控制台](DESKTOP_GUI.md)
-- LCL 控件台账：知识库 `91_LAZARUS_UI\LCL\control-accumulation.md`
+- 桌面不可见会话下采用 `WM_PRINT`（含子控件与擦除背景）绘制到内存位图，按窗口矩形裁剪客户区保存 BMP，再转 JPG 入库 `docs/images`。
+- 已验证并入库的截图：
+  - `zsearch-studio-light.jpg`：新版浅色主窗体（1360×900，占位提示与过滤提示正常）。
+  - `zsearch-studio-dark.jpg`：新版深色主窗体（按钮无白边，文字对比度正常）。
+  - `zsearch-studio-settings.jpg`：设置窗体（860×840，视觉模型卡片与 DeepSeek 提示完整）。
+  - `zsearch-studio-detail.jpg` / `zsearch-studio-log.jpg`：结果详情页与运行日志页。
+  - `zsearch-ai-image-answer.jpg` / `zsearch-ai-image-detail.jpg`：真实本地视觉模型 AI 找图实跑（马克杯照片 → 百度识图同款商品与相似图 → 详情页图片预览）。
+- 冒烟测试 `--smoke` 共 23 项检查（含主窗/设置窗矩形、深色主题、过滤基线、引擎列表、详情/日志/占位提示等），全部 PASS；截图输出到独立测试目录，不进入仓库。
+- 视觉验收点：无白条/白角、无乱码、文字不截断、按钮对齐、弹窗完整不裁切、深浅主题对比度一致。
 
-## 首次启动引导器窗体
+## 7. 首次启动引导器窗体
 
 | 控件 | 名称 | 说明 |
 |---|---|---|
-| TForm | LauncherForm | 标题 ZSearch Studio · 本地搜索环境引导，正文 12pt 级字号 |
+| TForm | LauncherForm | 引导窗体，正文字号 12pt 级 |
 | TLabel | LblTitle | 产品名 26pt 粗体 |
-| TLabel | LblHint | 一句话说明首次启动自动部署运行时与模型 |
-| TLabel | LblStep | 当前步骤标题 |
-| TProgressBar | ProgressBar | 按引导脚本 PROGRESS 输出更新 |
-| TMemo | MemoLog | 引导日志，路径统一脱敏为 <本地路径> 后显示 |
-| TButton | BtnOpen | 打开安装目录 |
-| TButton | BtnRetry | 完成后打开主程序，失败时重新检查 |
+| TLabel | LblSubtitle | 说明自动部署运行时与模型 |
+| TLabel | LblStatus | 当前步骤标题 |
+| TProgressBar | ProgressBar | 按 PROGRESS 输出更新进度 |
+| TMemo | MemoLog | 引导日志（路径已脱敏） |
+| TButton | BtnOpenDir | 打开安装目录 |
+| TButton | BtnRetry | 完成打开主程序/失败重试 |
 | TButton | BtnExit | 退出 |
 
-窗体文件：`launcher/zsearch.launcherform.lfm` 与 `.pas` 成对维护，底部按钮固定可见，日志区可滚动。
+- 窗体文件：`launcher/zsearch.launcherform.lfm` 与 `.pas` 成对维护，底部按钮固定可见，日志区可滚动。
+- 启动器兼容引导器输出的 `PROGRESS`、`LOG`、`CHECK`、`READY` 行；视觉模型下载与启动复用同一进度协议，无需改动解析逻辑。
+
+## 8. 相关文档
+
+- [ZSearch Studio 使用说明](ZSEARCH_STUDIO.md)
+- [AI 搜索子系统指南](SEARCH_GUIDE.md)（Python `core/` 命令行内核）
+- 知识库：`91_LAZARUS_UI/LCL/control-accumulation.md`、`92_TOOL_PRODUCT_DESIGN/`、`00_刚性红线_UI必须先设计文件后代码.md`
