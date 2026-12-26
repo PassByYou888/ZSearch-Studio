@@ -1,0 +1,1 @@
+ZSearch-Studio vendored runtime snapshot: Z-AgentHub post-search-strip (base 7d01bcc, 2026-12-26)
