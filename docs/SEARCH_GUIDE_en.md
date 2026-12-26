@@ -1,7 +1,7 @@
 # AI Search Subsystem Guide
 
 
-> **Version note (1.1)**: This guide covers the Python `core/` CLI kernel (11 text plugins). The 1.1 Lazarus/FPC desktop app ships 14 self-built plugins (adding Baidu Images, Bing Images and Baidu Shitu) plus local-vision AI image search; see [ZSearch Studio user guide](ZSEARCH_STUDIO.md) and [UI design](UI_DESIGN.md).
+> **Version note (1.2)**: This guide covers the Python `core/` CLI kernel (11 text plugins). The 1.2 Lazarus/FPC desktop app ships 14 self-built plugins (including Baidu Images, Bing Images and Baidu Shitu), Agent auto search with result-type output (11 types) and local-vision AI image search; see [ZSearch Studio user guide](ZSEARCH_STUDIO.md) and [UI design](UI_DESIGN.md).
 
 The `core/` directory is ZSearch Studio's standalone, self-developed, zero-dependency aggregation and deep-search engine. It calls several self-built search plugins in parallel (Bing, 360, Quark, Baidu, DuckDuckGo, GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents magnet search, generic magnet mirrors), rewrites the query with AI for multi-recall, then **searches and crawls at the same time**: top hits are fetched, cleaned, chunked, ranked, and finally answered by a local or cloud model with `[1]`, `[2]` citations.
 

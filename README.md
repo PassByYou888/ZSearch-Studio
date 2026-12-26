@@ -1,12 +1,14 @@
-# ZSearch Studio 1.1
+# ZSearch Studio 1.2
 > 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + 14 个自研搜索插件 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图，MIT 许可证。**
+**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + 14 个自研搜索插件 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图，MIT 许可证。**
 
 ## 这个仓库有什么用
 
+- **Agent 自动搜索（1.2 核心）**：用户只需在输入条写下要找什么，勾选「Agent 自动规划」后由本地或 DeepSeek 模型充当 Agent：先判断意图与期望结果形态，自主决定从哪些插件、用哪几条改写检索式分别搜索，首轮覆盖不足时自动复盘并执行补充检索，再并发抓取正文、过滤、整理为可直接使用的回答。
+- **多样化结果形态**：每条结果自动归为文档、文件、纯文本、URL、列表、图片、视频、磁力、代码、论文、网页 11 类；卡片与详情显示「内容类型」和「查看建议」，顶部可按形态筛选，回答会按名称/链接列表、清单或结论等合适形态组织，并保留 `[编号]` 引用。
 - **面向“搜不到就换条路”的深度检索**：桌面端内置 14 个自研插件——必应、360、夸克、百度、DuckDuckGo（可选）、GitHub、arXiv、Hacker News、Stack Overflow、LimeTorrents、磁力镜像、百度图片、必应图片、百度识图；支持指定站点深搜、关键词改写与多轮变体。
-- **本地大模型优先，绕开在线模型的关键词拒绝**：默认使用本机 `qwen3-4b-instruct-2507`（Q8_0 GGUF），查询改写、相关性判定、带引用回答全部在本机完成；也支持配置 DeepSeek 在线接口作为计算源。
+- **本地大模型优先，绕开在线模型的关键词拒绝**：默认使用本机 `qwen3-4b-instruct-2507`（Q8_0 GGUF），Agent 规划、查询改写、相关性判定、带引用回答全部在本机完成；也支持配置 DeepSeek 在线接口作为计算源。
 - **AI 找图 / 以图搜图**：上传或选择一张照片，本机视觉模型（默认 `qwen3-vl-4b-instruct`）先把图片拆成概述、主体、场景、图中文字、风格线索、关键词与多条检索式；随后自动勾选图片插件，多引擎并行召回网页、图片与百度识图同款/相似图，缓存缩略图并在详情页直接预览，最后给出带引用的 AI 回答。
 - **边搜边爬 + 反馈过滤闭环**：多引擎召回后并发抓取正文，经 BM25 与可选向量重排，再由意图分类、词覆盖、必须/排除词、最低分、AI 二次判定和“有用/不相关”反馈学习做二次过滤，最后按信息、文档、文件、电影、视频、软件等类型输出。
 - **按升级 UI 工艺重做界面**：Z-Studio 2.12 语义色板、侧栏 + 卡片式主界面、自绘圆角卡片与按钮、浅色/深色双主题，设置窗体拆成「计算源 / 视觉模型 / 搜索与抓取 / 引擎凭证」四张卡片，全部用 `.lfm + .pas` 成对维护。
@@ -39,7 +41,7 @@ src/zsearch.lpi       主程序工程；launcher/zsearch.launcher.lpi 启动器�
 
 ### 安装程序
 
-1. 从 Release 下载 `ZSearchStudio-Setup-1.1.0.exe` 并运行，按向导完成安装（默认当前用户目录）。
+1. 从 Release 下载 `ZSearchStudio-Setup-1.2.0.exe` 并运行，按向导完成安装（默认当前用户目录）。
 2. 双击开始菜单或桌面的 **ZSearch Studio**：启动器会依次部署内置 Z-AgentHub、检查/下载本地文本模型（约 4.0 GB）与视觉模型（约 2.5 GB + 0.8 GB 投影文件，均支持断点续传）、启动本地推理服务并写入配置。
 3. 就绪后自动打开主界面，输入需求即可搜索；点击「AI 找图」选择图片即可开始以图搜图。首次启动需要网络，之后可完全离线推理（搜索引擎与网页抓取本身仍需联网）。
 
@@ -54,7 +56,7 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 ```powershell
 # 生成 Windows 安装程序（需要 7-Zip、嵌入式 Python 包与自编译/官方 llama.cpp Windows 目录）
 powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
-  -Version 1.1.0 `
+  -Version 1.2.0 `
   -PythonZip tools\.cache\python-3.12.9-embed-amd64.zip `
   -LlamaDir tools\.cache\llama-cpu `
   -SfxModule tools\cache\7zS.sfx
@@ -69,7 +71,7 @@ python core\search_cli.py --config core\zsearch.config.example.json ai "Python G
 python core\search_cli.py --config core\zsearch.config.example.json site https://docs.python.org "asyncio event loop" --max-pages 8
 ```
 
-桌面主程序同样支持无界面参数：`zsearch.exe --cli --query="..." --provider=local --out=result.json`、`--selftest`、`--smoke`、`--live="..." --shot=live.bmp`、`--auto-image=<图片路径> --shot=find.bmp --tab=answer|detail|log`。
+桌面主程序同样支持无界面参数：`zsearch.exe --cli --query="..." --provider=local --out=result.json`（默认 Agent 模式，`--manual` 切换为手动来源/类型，`--agent` 强制 Agent）、`--selftest`、`--smoke`、`--live="..." --shot=live.bmp`、`--auto-image=<图片路径> --shot=find.bmp --tab=answer|detail|log`。
 
 ## 搜索插件与反馈过滤
 
@@ -77,8 +79,9 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 - 全部插件为 Pascal 原生实现，只用 WinHTTP 与正则解析，不引入第三方搜索 SDK；新增引擎只需在 `src/zsearch.engines.pas` 注册并加入 `EngineCatalog`。
 - 计算源三选一：本地模型（默认，推荐）、DeepSeek 接口、纯规则（无模型）。本地模型不可用时自动降级规则改写与词覆盖评分，不会让搜索中断。
 - 视觉模型单独配置：默认地址 `http://127.0.0.1:1234/v1`、模型 `qwen3-vl-4b-instruct`，可在设置窗体「视觉模型（AI 找图/以图搜图）」卡片中测试连接、自动发现模型或手动填写。
-- 输出类型：信息、文档、文件、电影、视频、软件；图片模式会保留图片结果并优先选中带缩略图的条目，详情页显示图片预览、直链与来源。
-- `core/` 中的 Python 内核保留 11 个文本搜索插件供命令行与二次开发使用；桌面端 1.1 的 14 插件与 AI 找图能力以 `src/` 为准。
+- 结果形态（1.2）：文档、文件、纯文本、URL、列表、图片、视频、磁力、代码、论文、网页；过滤条「形态」可按类型筛选，卡片与详情带「内容类型 / 查看建议」；图片模式会保留图片结果并优先选中带缩略图的条目，详情页显示图片预览、直链与来源。
+- Agent 决策完全可解释：日志与回答头部会记录意图、调度来源、检索式与目的、抓取页数、期望/实际结果形态；模型不可用时自动回退规则规划，仍保证原始需求作为首条检索式。取消勾选「Agent 自动规划」即可回到手动选择类型、来源与改写变体的模式。
+- `core/` 中的 Python 内核保留 11 个文本搜索插件供命令行与二次开发使用；桌面端 1.2 的 14 插件、Agent 搜索与 AI 找图能力以 `src/` 为准。
 
 ## 安装与运行环境
 
@@ -89,7 +92,7 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 
 ## 项目状态与边界
 
-- 已验证（1.1.0）：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 全量编译主程序与启动器；`--selftest` 全部 PASS；`--smoke` 23/23 PASS；真实本地视觉模型 AI 找图实跑成功（识图约 3 秒、整链约 13 秒），命中百度识图同款商品与相似图片并生成结果图。
+- 已验证（1.2.0）：Windows x64 上 Lazarus 4.8 / FPC 3.2.2 全量编译主程序与启动器；`--selftest` 48/48 PASS；`--smoke` 33/33 PASS；真实本地模型 `qwen3-4b-instruct-2507` Agent 实跑成功——AI 自主规划 GitHub/Stack Overflow/百度/360 来源并复盘补充文档检索，输出代码/文档/网页结果与带引用回答；UI 实跑「2024 科幻电影 4K 磁力」由 Agent 调度 LimeTorrents/磁力镜像并自动补充检索，结果形态筛选与详情查看建议正常。1.1 的本地视觉模型 AI 找图实跑记录（识图约 3 秒、整链约 13 秒）仍然适用。
 - 跨平台：桌面端按 Lazarus/FPC 编写，当前只实测 Windows x64；Linux/macOS 未实测。
 - 百度网页与部分磁力镜像受网络与安全验证影响可能不可用；单个引擎失败只记录在日志，不影响其它引擎。
 - 本地模型回答质量取决于所选模型与显存/内存；GPU 加速需自备支持 Vulkan/CUDA 的 llama.cpp 构建，安装程序默认附带 CPU 版本。
@@ -100,6 +103,12 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 首次启动引导器（自动部署运行时、检查/下载文本与视觉模型并拉起主程序）：
 
 ![首次启动引导器](docs/images/zsearch-launcher.png)
+
+1.2 Agent 自动搜索实跑（输入「找一部 2024 年科幻电影 4K 磁力下载」，Agent 自主调度来源、改写检索式、复盘补充检索并输出带引用回答；详情页显示内容类型与查看建议）：
+
+![Agent 自动搜索回答页](docs/images/zsearch-agent-answer.jpg)
+
+![Agent 自动搜索详情页](docs/images/zsearch-agent-detail.jpg)
 
 新版主界面浅色主题与深色主题（Z-Studio 2.12 视觉语言）：
 

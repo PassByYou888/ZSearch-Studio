@@ -1,7 +1,7 @@
 # AI 搜索子系统指南
 
 
-> **版本说明（1.1）**：本文档描述 `core/` 中的 Python 命令行搜索内核（11 个文本插件）。桌面端 Lazarus/FPC 主程序 1.1 另有 14 个自研插件（新增百度图片、必应图片、百度识图）与本地视觉模型「AI 找图 / 以图搜图」能力，界面与使用方式见 [ZSearch Studio 使用说明](ZSEARCH_STUDIO.md) 与 [UI 设计说明](UI_DESIGN.md)。
+> **版本说明（1.2）**：本文档描述 `core/` 中的 Python 命令行搜索内核（11 个文本插件）。桌面端 Lazarus/FPC 主程序 1.2 另有 14 个自研插件（含百度图片、必应图片、百度识图）、Agent 自动选源改写与结果形态输出（11 类结果）以及本地视觉模型「AI 找图 / 以图搜图」能力，界面与使用方式见 [ZSearch Studio 使用说明](ZSEARCH_STUDIO.md) 与 [UI 设计说明](UI_DESIGN.md)。
 
 ZSearch Studio 的 `core/` 是一套独立、完全自研、零第三方依赖的聚合搜索与深度检索能力。它把多个搜索引擎插件（必应、360、夸克、百度、DuckDuckGo、GitHub、arXiv、Hacker News、Stack Overflow、LimeTorrents 磁力、通用磁力镜像扫描）集中在一个引擎里并发调用，用 AI 改写检索式做多路召回，再**一边搜一边爬**：抓取命中网页、抽取正文、分块、排序，最后交给本地或云端模型生成带 `[1]`、`[2]` 引用的回答。
 

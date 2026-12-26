@@ -1,12 +1,14 @@
-# ZSearch Studio 1.1
+# ZSearch Studio 1.2
 > Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI, 14 self-built search plugins, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
+**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI, 14 self-built search plugins, an Agent that autonomously plans sources and queries, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
 
 ## What this repository is for
 
+- **Agent auto search (1.2 headline)**: type what you want and leave "Agent 自动规划" checked; a local or DeepSeek model acts as the Agent — it detects the intent and expected result types, picks which plugins to query, writes the query variants, reviews coverage after round one, runs supplementary retrieval when needed, fetches pages, filters, and composes a cited answer.
+- **Diverse result shapes**: every result is classified as document, file, plain text, URL, list, image, video, magnet, code, paper or web page (11 types). Cards and detail show a content-type badge and a viewing hint; the toolbar filter can narrow by type; the answer is organized appropriately (named list with links, checklist, conclusion), keeping `[n]` citations.
 - **Deep retrieval that takes another route when the first attempt fails**: the desktop app bundles 14 self-built plugins — Bing, 360, Quark, Baidu, DuckDuckGo (optional), GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents, magnet meta, Baidu Images, Bing Images and Baidu Shitu (reverse image search). It supports site-scoped deep search, query rewriting and multiple variants.
-- **Local models first, avoiding online-model keyword refusals**: by default `qwen3-4b-instruct-2507` (Q8_0 GGUF) runs locally for query rewriting, relevance checks and cited answers; DeepSeek API or rule-only mode are also supported.
+- **Local models first, avoiding online-model keyword refusals**: by default `qwen3-4b-instruct-2507` (Q8_0 GGUF) runs locally for Agent planning, query rewriting, relevance checks and cited answers; DeepSeek API or rule-only mode are also supported.
 - **AI image search / reverse image lookup**: pick or attach a photo; the local vision model (default `qwen3-vl-4b-instruct`) decomposes it into summary, subject, scene, in-image text, style clues, keywords and several search queries. The tool then auto-selects image plugins, recalls web/image/reverse-image results in parallel, caches thumbnails for inline preview in the detail pane, and produces a cited AI answer.
 - **Search-while-crawling + feedback filter loop**: parallel recall, concurrent page fetching, BM25 and optional vector rerank, then intent classification, term coverage, include/exclude words, minimum score, optional AI re-judging and useful/irrelevant feedback learning, with output kinds info, document, file, movie, video and software.
 - **Redesigned UI following the upgraded Z-Studio 2.12 visual system**: semantic color palette, sidebar + card layout, custom-drawn rounded cards and buttons, light/dark themes, and a four-card settings window (text model, vision model, search & crawl, engine credentials), all maintained as `.lfm` + `.pas` pairs.
@@ -38,7 +40,7 @@ src/zsearch.lpi       Main project; launcher/zsearch.launcher.lpi is the launche
 
 ### Installer
 
-1. Download `ZSearchStudio-Setup-1.1.0.exe` from Releases and run it (installs per user by default).
+1. Download `ZSearchStudio-Setup-1.2.0.exe` from Releases and run it (installs per user by default).
 2. Launch **ZSearch Studio** from Start Menu or Desktop: the launcher deploys the bundled Z-AgentHub, checks/downloads the local text model (~4.0 GB) and vision model (~2.5 GB + 0.8 GB projector, resumable), starts local inference and writes config.
 3. The main window opens when ready. Type a request to search, or click **AI 找图** and choose an image. First launch needs network; afterwards local inference is offline-capable (search engines and page fetching still need network).
 
@@ -53,7 +55,7 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 ```powershell
 # Build Windows installer (needs 7-Zip, embedded Python zip and a llama.cpp Windows directory)
 powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
-  -Version 1.1.0 `
+  -Version 1.2.0 `
   -PythonZip tools\.cache\python-3.12.9-embed-amd64.zip `
   -LlamaDir tools\.cache\llama-cpu `
   -SfxModule tools\cache\7zS.sfx
@@ -68,7 +70,7 @@ python core\search_cli.py --config core\zsearch.config.example.json ai "What is 
 python core\search_cli.py --config core\zsearch.config.example.json site https://docs.python.org "asyncio event loop" --max-pages 8
 ```
 
-The desktop executable also accepts headless flags: `--cli --query="..." --provider=local --out=result.json`, `--selftest`, `--smoke`, `--live="..." --shot=live.bmp`, and `--auto-image=<path> --shot=find.bmp --tab=answer|detail|log`.
+The desktop executable also accepts headless flags: `--cli --query="..." --provider=local --out=result.json` (Agent mode by default; `--manual` restores manual sources/types, `--agent` forces Agent), `--selftest`, `--smoke`, `--live="..." --shot=live.bmp`, and `--auto-image=<path> --shot=find.bmp --tab=answer|detail|log`.
 
 ## Plugins and feedback filter
 
@@ -76,8 +78,9 @@ The desktop executable also accepts headless flags: `--cli --query="..." --provi
 - All desktop plugins are native Pascal using WinHTTP and regex parsing, with no third-party search SDK.
 - Compute source: local model (default), DeepSeek API, or rule-only. If the local model is unavailable, the pipeline degrades to rule rewriting and lexical scoring instead of failing.
 - Vision model is configured separately (default `http://127.0.0.1:1234/v1`, `qwen3-vl-4b-instruct`) in the settings window's Vision Model card, with connection test and model discovery.
-- Output kinds: info, document, file, movie, video, software. Image mode keeps image items and selects the first image item with a cached thumbnail; the detail pane shows preview, direct image URL and source.
-- `core/` keeps 11 text plugins for CLI and reuse; the 1.1 desktop 14-plugin set and AI image search live in `src/`.
+- Result shapes (1.2): document, file, plain text, URL, list, image, video, magnet, code, paper, web page; a toolbar "形态" filter narrows by type, card and detail show a content-type badge and viewing hint. Image mode keeps image items and selects the first image item with a cached thumbnail; the detail pane shows preview, direct image URL and source.
+- Agent decisions are fully visible: log and answer header record intent, scheduled sources, query steps and purposes, fetched pages, expected/actual result shapes. If the model is unavailable the planner falls back to deterministic rules while keeping the original request as the first query. Uncheck "Agent 自动规划" to return to manual type/source/variant control.
+- `core/` keeps 11 text plugins for CLI and reuse; the 1.2 desktop 14-plugin set, Agent search and AI image search live in `src/`.
 
 ## Runtime & installation notes
 
@@ -88,7 +91,7 @@ The desktop executable also accepts headless flags: `--cli --query="..." --provi
 
 ## Status & boundaries
 
-- Verified on Windows x64 with Lazarus 4.8 / FPC 3.2.2: full build, `--selftest` all PASS, `--smoke` 23/23 PASS, real local vision-model AI image search (about 3 s analysis, about 13 s end-to-end) returning Baidu Shitu matching products and similar images.
+- Verified 1.2.0 on Windows x64 with Lazarus 4.8 / FPC 3.2.2: full build, `--selftest` 48/48 PASS, `--smoke` 33/33 PASS; live local-model Agent search (`qwen3-4b-instruct-2507`) planned GitHub/Stack Overflow/Baidu/360 sources, reviewed missing document coverage, ran a supplementary step and returned code/document/web items with a cited answer; live UI Agent run for a 2024 sci-fi 4K magnet request scheduled LimeTorrents/magnet meta, auto-planned a follow-up, and rendered type filters and viewing hints. The 1.1 local vision AI image search record (about 3 s analysis, about 13 s end-to-end) still applies.
 - Cross-platform: written in Lazarus/FPC but only tested on Windows x64; Linux/macOS untested.
 - Baidu web and some magnet mirrors may hit verification walls; a failing engine is logged without blocking others.
 - Answer quality depends on the chosen local model and RAM/VRAM; GPU acceleration requires a llama.cpp build with Vulkan/CUDA, while the installer ships the CPU build by default.
@@ -99,6 +102,12 @@ The desktop executable also accepts headless flags: `--cli --query="..." --provi
 First-run launcher:
 
 ![First-run launcher](docs/images/zsearch-launcher.png)
+
+1.2 live Agent auto search (one request, Agent-planned sources and queries, follow-up retrieval, cited answer; detail shows content type and viewing hint):
+
+![Agent search answer](docs/images/zsearch-agent-answer.jpg)
+
+![Agent search detail](docs/images/zsearch-agent-detail.jpg)
 
 Redesigned main window (light / dark, Z-Studio 2.12 visual language):
 

@@ -1,6 +1,6 @@
-# ZSearch Studio 1.1 界面设计说明（Lazarus + FPC / LCL）
+# ZSearch Studio 1.2 界面设计说明（Lazarus + FPC / LCL）
 
-本文记录 ZSearch Studio 1.1 的界面工艺与控件台账，遵循 Z 系 LCL 现行标准与 `92_TOOL_PRODUCT_DESIGN`
+本文记录 ZSearch Studio 1.2 的界面工艺与控件台账，遵循 Z 系 LCL 现行标准与 `92_TOOL_PRODUCT_DESIGN`
 工具即产品体系：文本 `.lfm` 窗体文件与 `.pas` 成对保存，禁止纯代码拼全部控件，正文不小于 12pt，
 自绘控件只在 `TZSPanel` / `TZSButton` 中扩展，所有视觉结论以真实截图复验为准。
 
@@ -15,24 +15,25 @@
 
 | 窗体 | 设计文件 | 代码文件 | 用途 |
 | --- | --- | --- | --- |
-| 主窗体 | `src\zsearch.main.lfm` | `src\zsearch.main.pas` | 搜索、AI 找图、结果列表、回答、详情、日志、导出 |
+| 主窗体 | `src\zsearch.main.lfm` | `src\zsearch.main.pas` | Agent 自动/手动搜索、AI 找图、结果列表、形态筛选、回答、详情、日志、导出 |
 | 设置窗体 | `src\zsearch.settingsform.lfm` | `src\zsearch.settingsform.pas` | 计算源、视觉模型、搜索与抓取、引擎凭证 |
 | 启动器窗体 | `launcher\zsearch.launcherform.lfm` | `launcher\zsearch.launcherform.pas` | 首次启动部署运行时、下载文本与视觉模型、打开主程序 |
 
 - 主窗体根类名 `TSearchMainForm`（1360×900），设置窗体根类名 `TSettingsForm`（860×840）。
 - 自绘控件单元 `src\zsearch.ui.pas` 提供 `TZSPanel` 圆角卡片与 `TZSButton` 自绘按钮；主题单元 `src\zsearch.theme.pas` 提供浅深语义色板与父背景查询。
+- Agent 规划单元 `src\zsearch.agent.pas` 提供 Agent 计划结构、模型规划与规则回退、补充检索规划、11 类结果形态分类与统计。
 - 视觉分析单元 `src\zsearch.image.pas` 提供 `TAnalyzeResult`、`TAnalyzeThread`、`AnalyzeImage`、`ParseVisionAnalysis`、`AnalysisToText/Context/KeywordsText`、`TestVisionModel`、`DiscoverVisionModel`。
 
 ## 3. 主窗体控件台账
 
-- 侧栏：`SidebarPanel` 品牌区（`ShapeBrandMark`/`LblBrand`/`LblBrandSub`）；`BtnNewSearch` 新搜索；`ListHistory` 最近搜索；`ChkListEngines` 14 个自研插件复选清单，配 `BtnAllEngines`/`BtnNoEngines`；底部 `LblSideCardTitle`/`LblSideTip`/`LblSideFooter` 说明流程与版本。
+- 侧栏：`SidebarPanel` 品牌区（`ShapeBrandMark`/`LblBrand`/`LblBrandSub` 本地 Agent 自主 AI 搜索）；`BtnNewSearch` 新搜索；`ListHistory` 最近搜索；`ChkListEngines` 14 个自研插件复选清单（标题「Agent 来源池 · 14 个自研（可排除）」），配 `BtnAllEngines`/`BtnNoEngines`；底部 `LblSideCardTitle`/`LblSideTip`/`LblSideFooter`（1.2 版本）说明搜索流程。
 - 顶栏：`HeaderPanel` 内 `LblPageTitle`/`LblTagline` 与 `BtnGuide`/`BtnTheme`/`BtnSettings` 三个幽灵按钮。
-- Hero 搜索卡：`HeroCard` 内 `EditQuery` 输入需求，`LblQueryHint` 叠层占位提示（编辑或点击即隐藏）；`BtnSearch`/`BtnImageSearch`/`BtnStop` 三个主操作；`ComboIntent` 类型、`EditSite` 站点、`ComboProvider` 计算源。
+- Hero 搜索卡：`HeroCard` 内 `EditQuery` 输入需求，`LblQueryHint` 叠层占位提示（编辑或点击即隐藏）；`BtnSearch`（Agent 模式文案「Agent 搜索」）/`BtnImageSearch`/`BtnStop` 三个主操作；`ComboIntent` 类型（Agent 模式锁定自动识别）、`EditSite` 站点、`ComboProvider` 计算源、`ChkAgentAuto`「Agent 自动规划」开关；右下 `LblShortcut` 提示「Enter 搜索 · 双击打开」。
 - 图片卡：`ImageHost` + `ImageCard`，仅在 AI 找图时显示；`ImageThumb` 本地缩略图、`LblImageName` 文件名、`LblImageSummary` 识图摘要；`BtnAnalyzeAgain` 重新识图、`BtnClearImage` 清除图片。
-- 过滤条：`FilterCard` 内 `EditInclude` 包含词、`EditExclude` 排除词（`RefreshFilterHints` 恢复占位提示）、`ComboMinScore` 最低分、`ComboFetchTopN` 抓取页数、`ChkAiFilter` AI 二次判定、`ChkFeedback` 反馈学习、`BtnRefilter` 重新过滤；下方 `LblFilterStatus` 显示过滤统计与耗时。
-- 结果列：`ListResults` 用 `OnDrawItem` 自绘结果卡片（标题、来源与评分、摘要、保留/拦截标签、图片槽位）；`EmptyPanel` 及 `LblEmptyTitle`/`LblEmptyDesc`/`LblEmptyTags` 显示空状态与修复建议；`LblResultsTitle`/`LblResultsMeta` 显示计数。
+- 过滤条：`FilterCard` 内 `EditInclude` 包含词、`EditExclude` 排除词（`RefreshFilterHints` 恢复占位提示）、`ComboMinScore` 最低分、`ComboFetchTopN` 抓取页数、`ChkAiFilter` AI 二次判定、`ChkFeedback` 反馈学习、`LblKind` + `ComboKind` 结果形态筛选（全部类型 + 11 类）、`BtnRefilter` 重新过滤；下方 `LblFilterStatus` 显示过滤统计、耗时与形态统计。
+- 结果列：`ListResults` 用 `OnDrawItem` 自绘结果卡片（标题、来源与评分、摘要、保留/拦截标签、内容类型徽章、图片槽位）；`EmptyPanel` 及 `LblEmptyTitle`/`LblEmptyDesc`/`LblEmptyTags` 显示空状态与修复建议；`LblResultsTitle`/`LblResultsMeta` 显示计数。
 - 右侧栏：`TabBar` 内 `LblTabAnswer`/`LblTabDetail`/`LblTabLog` 三个自绘页签；`MainPages`（`ShowTabs=False`）承载 `MemoAnswer` AI 回答、`TabDetail`（`ImagePreview` 图片预览 + `MemoDetail` 详情）、`MemoLog` 运行日志。
-- 底栏：`BottomPanel` 内 `BtnOpenUrl`/`BtnCopyUrl`/`BtnCopyMagnet`/`BtnUp`/`BtnDown`/`BtnExport`，以及 `LblPhase` 阶段与 `ProgressSearch` 进度条。
+- 底栏：`BottomPanel` 内 `BtnOpenUrl`/`BtnCopyUrl`/`BtnCopyMagnet`/`BtnUp`/`BtnDown`/`BtnExport`/`BtnCopyText`（复制正文），以及 `LblPhase` 阶段与 `ProgressSearch` 进度条。
 - 对话框：`OpenImageDialog` 选择图片，`ExportDialog` 导出报告。
 
 ## 4. 设置窗体控件台账
@@ -50,19 +51,22 @@
 - 回车开始搜索；搜索在后台线程执行，主线程仅通过定时器更新状态、卡片列表与详情，避免界面假死。
 - 选择图片后先压缩（超过 2MB 或非 jpg/png 时用 `TJPicture/TJPEGImage` 缩到最长边 1280、质量 88），再在后台调用本地视觉模型；识图完成后自动勾选图片插件并发起多引擎搜索。
 - 图片模式下：跳过 API/磁力等无关引擎与 DuckDuckGo，最多使用 3 条视觉检索式；规则过滤保留 `Kind='image'` 条目并给出 `baidu_shitu` 0.82 / 其他图片 0.62 的保底分；完成后优先选中带本地缩略图的图片结果，直接在详情页显示预览图。
-- 「重新过滤」只走规则与反馈，不重新联网，不调用 AI；关闭窗体时若正在搜索，弹出确认并安全停止后台任务。
+- 「重新过滤」只走规则与反馈，不重新联网，不调用 AI；重新过滤后保留当前形态筛选，若某形态为空则显示空状态。
+- Agent 自动模式：勾选 `ChkAgentAuto` 时锁定类型下拉、按钮改为「Agent 搜索」，搜索中在回答区与日志显示 Agent 规划；取消勾选恢复手动来源/类型；搜索后台线程结束后统一刷新卡片、详情与状态。
+- 关闭窗体时若正在搜索，弹出确认并安全停止后台任务。
 - 设置窗体打开时回填当前配置，保存后立即生效并写回配置文件。
 
 ## 6. 截图与视觉复验
 
 - 桌面不可见会话下采用 `WM_PRINT`（含子控件与擦除背景）绘制到内存位图，按窗口矩形裁剪客户区保存 BMP，再转 JPG 入库 `docs/images`。
 - 已验证并入库的截图：
-  - `zsearch-studio-light.jpg`：新版浅色主窗体（1360×900，占位提示与过滤提示正常）。
-  - `zsearch-studio-dark.jpg`：新版深色主窗体（按钮无白边，文字对比度正常）。
+  - `zsearch-studio-light.jpg`：1.2 浅色主窗体（Agent 自动规划开关、形态筛选、复制正文、Agent 决策演示）。
+  - `zsearch-studio-dark.jpg`：1.2 深色主窗体（按钮无白边，文字对比度正常）。
   - `zsearch-studio-settings.jpg`：设置窗体（860×840，视觉模型卡片与 DeepSeek 提示完整）。
-  - `zsearch-studio-detail.jpg` / `zsearch-studio-log.jpg`：结果详情页与运行日志页。
+  - `zsearch-studio-detail.jpg` / `zsearch-studio-log.jpg`：演示数据的结果详情页与运行日志页。
+  - `zsearch-agent-answer.jpg` / `zsearch-agent-detail.jpg`：1.2 真实本地模型 Agent 搜索实跑（2024 科幻电影 4K 磁力 → Agent 调度磁力来源并自动补充检索 → 回答页 Agent 决策与详情页内容类型/查看建议）。
   - `zsearch-ai-image-answer.jpg` / `zsearch-ai-image-detail.jpg`：真实本地视觉模型 AI 找图实跑（马克杯照片 → 百度识图同款商品与相似图 → 详情页图片预览）。
-- 冒烟测试 `--smoke` 共 23 项检查（含主窗/设置窗矩形、深色主题、过滤基线、引擎列表、详情/日志/占位提示等），全部 PASS；截图输出到独立测试目录，不进入仓库。
+- 冒烟测试 `--smoke` 共 33 项检查（含主窗/设置窗矩形、深色主题、过滤基线、引擎列表、Agent 开关、形态下拉、复制正文、演示答案 Agent 决策、类型辅助函数、离线规则规划、LLM 计划 JSON 解析、形态筛选隔离与恢复等），全部 PASS；截图输出到独立测试目录，不进入仓库。
 - 视觉验收点：无白条/白角、无乱码、文字不截断、按钮对齐、弹窗完整不裁切、深浅主题对比度一致。
 
 ## 7. 首次启动引导器窗体
