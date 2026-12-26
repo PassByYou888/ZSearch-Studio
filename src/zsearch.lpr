@@ -16,7 +16,7 @@ uses
   {$ENDIF}
   Interfaces, Forms, Controls, Classes, SysUtils, Math, Windows, Graphics,
   ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter,
-  ZSearch.Pipeline, ZSearch.Theme, ZSearch.SettingsForm, ZSearch.Main;
+  ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.SettingsForm, ZSearch.Main;
 
 function ParamValue(const Name, Def: string): string;
 var
@@ -68,6 +68,7 @@ var
   I, Best, Kept, FailCount: Integer;
   VUrl: string;
   E1, E2: Double;
+  AR: TAnalyzeResult;
 
   procedure T(const Name: string; Cond: Boolean);
   begin
@@ -83,6 +84,7 @@ begin
   L := TStringList.Create;
   FailCount := 0;
   try
+   try
     L.Add('ZSearch Studio selftest');
     T('html unescape amp/lt/number', (HtmlUnescape('a &amp; b &lt;c&gt; &#20013;')) = 'a & b <c> 中');
     T('strip tags', Pos('你好', StripTagsFrag('<b>你好</b> 世界')) = 1);
@@ -111,9 +113,15 @@ begin
     T('intent detect software', DetectIntent('找一份软件安装包 exe 客户端') = 6);
     T('intent detect video', DetectIntent('视频 教程 tutorial 课程') = 5);
     Cat := EngineCatalog;
-    T('engine catalog has 11 plugins', Length(Cat) = 11);
+    T('engine catalog has 14 plugins', Length(Cat) = 14);
     T('engine known lookups', EngineKnown('bing') and EngineKnown('baidu') and EngineKnown('magnet_meta') and (not EngineKnown('nope')));
-    T('engine kinds', (EngineKind('github') = 'api') and (EngineKind('limetorrents') = 'magnet') and (EngineKind('bing') = 'web'));
+    T('engine kinds', (EngineKind('github') = 'api') and (EngineKind('limetorrents') = 'magnet') and (EngineKind('bing') = 'web') and (EngineKind('baidu_shitu') = 'image') and (EngineKind('bing_image') = 'image'));
+    T('image engine labels known', (EngineLabel('bing_image') <> '') and (EngineLabel('baidu_image') <> '') and (EngineLabel('baidu_shitu') <> ''));
+    AR := Default(TAnalyzeResult);
+    T('vision analysis parses json', ParseVisionAnalysis('{"summary":"一只白色陶瓷杯","subject":"白色陶瓷杯","scene":"木桌","ocr":"ZSearch","style":"极简","keywords":["白色","陶瓷杯"],"queries":["白色陶瓷杯 同款"]}', AR) and AR.Ok and (AR.Subject = '白色陶瓷杯') and (Length(AR.Queries) = 1) and (Length(AR.Keywords) = 2));
+    AR := Default(TAnalyzeResult);
+    T('vision analysis prose fallback', ParseVisionAnalysis('画面是一只橙色小猫坐在窗台上，背景是蓝色天空', AR) and AR.Ok and (Length(AR.Keywords) > 0));
+    T('vision analysis empty fails', not ParseVisionAnalysis('   ', AR));
 
     Cfg := DefaultConfig;
     Cfg.Filter.UseFeedback := False;
@@ -151,13 +159,14 @@ begin
     S := BuildAnswerContext(Items, 6, 5000, Kept);
     T('answer context numbers sources', (Kept = 1) and (Pos('[1] 测试条目', S) > 0));
 
-    T('config defaults engines 11', Length(DefaultConfig.Engines) = 11);
+    T('config defaults engines 13 (DuckDuckGo optional)', (Length(DefaultConfig.Engines) = 13) and EngineKnown('duckduckgo'));
+    T('config vision defaults', (DefaultConfig.VisionBaseUrl <> '') and (DefaultConfig.VisionModel <> ''));
     T('provider parse roundtrip', (ParseProvider(ProviderCode(mpLocal)) = mpLocal) and
       (ParseProvider(ProviderCode(mpDeepSeek)) = mpDeepSeek) and (ParseProvider(ProviderCode(mpOff)) = mpOff));
     T('json escape safe', JsonEscape('a"b') = 'a\"b');
     T('json escape backslash', JsonEscape('a\b') = 'a\\b');
     T('chat url normalization', ChatUrl(DefaultConfig) = 'http://127.0.0.1:1234/v1/chat/completions');
-    T('engine labels localized', (EngineLabel('bing') = '必应') and (EngineLabel('site') = '指定站点'));
+    T('engine labels localized', (EngineLabel('bing') = '必应') and (EngineLabel('site') = '指定站点') and (EngineLabel('baidu_shitu') = '百度识图'));
 
     L.Add('');
     if FailCount = 0 then L.Add('RESULT OK')
@@ -165,6 +174,14 @@ begin
     if OutFile <> '' then
       L.SaveToFile(OutFile);
     if FailCount = 0 then Result := 0 else Result := 1;
+   except
+    on E: Exception do
+    begin
+      L.Add('EXCEPTION ' + E.ClassName + ': ' + E.Message);
+      if OutFile <> '' then L.SaveToFile(OutFile);
+      Result := 9;
+    end;
+   end;
   finally
     L.Free;
   end;
@@ -351,7 +368,7 @@ begin
 end;
 
 var
-  OutFile, ShotDir, LiveQuery, LiveShot, LiveTheme, LiveTab, BootLogFile: string;
+  OutFile, ShotDir, LiveQuery, LiveShot, LiveTheme, LiveTab, BootLogFile, AutoImage: string;
   Code: Integer;
 
 procedure LogBoot(const S: string);
@@ -366,6 +383,7 @@ begin
   LiveShot := ParamValue('shot', '');
   LiveTheme := ParamValue('theme', 'light');
   LiveTab := ParamValue('tab', 'answer');
+  AutoImage := ParamValue('auto-image', '');
   BootLogFile := ParamValue('bootlog', '');
   GBootLogPath := BootLogFile;
   LogBoot('params parsed');
@@ -411,7 +429,9 @@ begin
   MainForm.OnShow := @MainForm.FormShow;
   MainForm.OnCloseQuery := @MainForm.FormCloseQuery;
   if LiveQuery <> '' then
-    MainForm.StartAutoRun(LiveQuery, LiveShot, LiveTheme, LiveTab);
+    MainForm.StartAutoRun(LiveQuery, LiveShot, LiveTheme, LiveTab)
+  else if AutoImage <> '' then
+    MainForm.StartAutoImageRun(AutoImage, LiveShot, LiveTheme, LiveTab);
   LogBoot('entering Application.Run');
   try
     Application.Run;
@@ -424,5 +444,5 @@ begin
   end;
   Code := MainForm.AutoExitCode;
   LogBoot('app.run returned code=' + IntToStr(Code));
-  if LiveQuery <> '' then Halt(Code);
+  if (LiveQuery <> '') or (AutoImage <> '') then Halt(Code);
 end.

@@ -33,6 +33,8 @@ type
     Excerpt: string;     // best crawled chunk around query
     CrawlNote: string;
     PageTitle: string;
+    ThumbUrl: string;   // image result thumbnail url
+    ThumbPath: string;  // local cached thumbnail file (filled by pipeline)
   end;
   TSearchItemArray = array of TSearchItem;
 
@@ -48,6 +50,8 @@ type
     Provider: TModelProvider;
     LocalBaseUrl: string;
     LocalModel: string;
+    VisionBaseUrl: string;       // OpenAI-compatible vision endpoint (local by default)
+    VisionModel: string;         // vision model id, e.g. qwen3-vl-4b-instruct
     DeepSeekBaseUrl: string;
     DeepSeekModel: string;
     DeepSeekApiKey: string;
@@ -80,6 +84,9 @@ const
 
   DEFAULT_LOCAL_URL = 'http://127.0.0.1:1234/v1';
   DEFAULT_LOCAL_MODEL = 'qwen3-4b-instruct-2507';
+  DEFAULT_VISION_URL = 'http://127.0.0.1:1234/v1';
+  DEFAULT_VISION_MODEL = 'qwen3-vl-4b-instruct';
+  DEFAULT_ENGINES_CSV = 'bing,so360,quark,baidu,github,arxiv,hackernews,stackoverflow,limetorrents,magnet_meta,baidu_image,bing_image,baidu_shitu';
   DEFAULT_DEEPSEEK_URL = 'https://api.deepseek.com/v1';
   DEFAULT_DEEPSEEK_MODEL = 'deepseek-chat';
 
@@ -131,11 +138,13 @@ begin
   Result.Provider := mpLocal;
   Result.LocalBaseUrl := DEFAULT_LOCAL_URL;
   Result.LocalModel := DEFAULT_LOCAL_MODEL;
+  Result.VisionBaseUrl := DEFAULT_VISION_URL;
+  Result.VisionModel := DEFAULT_VISION_MODEL;
   Result.DeepSeekBaseUrl := DEFAULT_DEEPSEEK_URL;
   Result.DeepSeekModel := DEFAULT_DEEPSEEK_MODEL;
   Result.DeepSeekApiKey := '';
   SetLength(Result.Engines, 0);
-  Result.Engines := SplitComma('bing,so360,quark,baidu,duckduckgo,github,arxiv,hackernews,stackoverflow,limetorrents,magnet_meta');
+  Result.Engines := SplitComma(DEFAULT_ENGINES_CSV);
   Result.TimeoutSec := 20;
   Result.FetchTimeoutSec := 15;
   Result.MaxPerEngine := 8;
@@ -411,6 +420,8 @@ begin
       Result.Provider := ParseProvider(P);
       Result.LocalBaseUrl := JGetStr(Root, 'local_base_url', Result.LocalBaseUrl);
       Result.LocalModel := JGetStr(Root, 'local_model', Result.LocalModel);
+      Result.VisionBaseUrl := JGetStr(Root, 'vision_base_url', Result.VisionBaseUrl);
+      Result.VisionModel := JGetStr(Root, 'vision_model', Result.VisionModel);
       Result.DeepSeekBaseUrl := JGetStr(Root, 'deepseek_base_url', Result.DeepSeekBaseUrl);
       Result.DeepSeekModel := JGetStr(Root, 'deepseek_model', Result.DeepSeekModel);
       Result.DeepSeekApiKey := JGetStr(Root, 'deepseek_api_key', '');
@@ -446,7 +457,7 @@ begin
   if Result.FetchTopN > 10 then Result.FetchTopN := 10;
   if (Result.MaxVariants < 1) or (Result.MaxVariants > 5) then Result.MaxVariants := 3;
   if Length(Result.Engines) = 0 then
-    Result.Engines := SplitComma('bing,so360,quark,baidu,duckduckgo,github,arxiv,hackernews,stackoverflow,limetorrents,magnet_meta');
+    Result.Engines := SplitComma(DEFAULT_ENGINES_CSV);
 end;
 
 function JsonStrArray(const A: TStringArray): string;
@@ -477,6 +488,8 @@ begin
     L.Add('  "provider": "' + ProviderCode(Cfg.Provider) + '",');
     L.Add('  "local_base_url": "' + JsonEscape(Cfg.LocalBaseUrl) + '",');
     L.Add('  "local_model": "' + JsonEscape(Cfg.LocalModel) + '",');
+    L.Add('  "vision_base_url": "' + JsonEscape(Cfg.VisionBaseUrl) + '",');
+    L.Add('  "vision_model": "' + JsonEscape(Cfg.VisionModel) + '",');
     L.Add('  "deepseek_base_url": "' + JsonEscape(Cfg.DeepSeekBaseUrl) + '",');
     L.Add('  "deepseek_model": "' + JsonEscape(Cfg.DeepSeekModel) + '",');
     L.Add('  "deepseek_api_key": "' + JsonEscape(Cfg.DeepSeekApiKey) + '",');

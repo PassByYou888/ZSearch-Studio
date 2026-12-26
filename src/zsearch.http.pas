@@ -28,6 +28,9 @@ function HttpGet(const Url: string; const ExtraHeaders: array of string; Timeout
   MaxBytes: Integer = 1500000): THttpResponse;
 function HttpPostJson(const Url, JsonBody, ApiKey: string; TimeoutMs: Integer = 60000;
   MaxBytes: Integer = 4000000): THttpResponse;
+function HttpPostRaw(const Url, Body, ContentType: string;
+  const ExtraHeaders: array of string; TimeoutMs: Integer = 60000;
+  MaxBytes: Integer = 4000000): THttpResponse;
 function DecodeBodyText(const Raw: RawByteString; const ContentType: string): string;
 function Utf8ToWide(const S: string): UnicodeString;
 function WideToUtf8(const W: UnicodeString): string;
@@ -484,6 +487,27 @@ begin
   end;
 {$IFDEF MSWINDOWS}
   Result := RawRequest('POST', Url, JsonBody, Hdrs, TimeoutMs, MaxBytes);
+{$ELSE}
+  Result.OK := False;
+  Result.Err := '仅支持 Windows WinHTTP';
+{$ENDIF}
+end;
+
+
+function HttpPostRaw(const Url, Body, ContentType: string;
+  const ExtraHeaders: array of string; TimeoutMs: Integer = 60000;
+  MaxBytes: Integer = 4000000): THttpResponse;
+var
+  Hdrs: array of string;
+  I, N: Integer;
+begin
+  N := Length(ExtraHeaders) + 1;
+  SetLength(Hdrs, N);
+  Hdrs[0] := 'Content-Type: ' + ContentType;
+  for I := 0 to High(ExtraHeaders) do
+    Hdrs[I + 1] := ExtraHeaders[I];
+{$IFDEF MSWINDOWS}
+  Result := RawRequest('POST', Url, Body, Hdrs, TimeoutMs, MaxBytes);
 {$ELSE}
   Result.OK := False;
   Result.Err := '仅支持 Windows WinHTTP';

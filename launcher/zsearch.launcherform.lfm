@@ -42,7 +42,7 @@ object LauncherForm: TLauncherForm
       Height = 22
       Top = 56
       Width = 620
-      Caption = '首次启动：自动部署内置 Z-AgentHub、下载本地模型并加载，随后打开搜索工具'
+      Caption = '首次启动：部署内置 Z-AgentHub、下载本地文本与视觉模型并加载，随后打开搜索工具'
       Font.Height = -15
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False

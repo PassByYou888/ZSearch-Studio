@@ -1,7 +1,7 @@
 unit ZSearch.SettingsForm;
 
-{ Settings dialog: model provider (local / DeepSeek / rules only), runtime limits,
-  optional engine credentials. Loads from and saves to zsearch.config.json. }
+{ Settings dialog (Z-Studio 2.12 redesign): text provider, vision model for AI image
+  search, runtime limits and optional engine credentials. Layout lives in the .lfm. }
 
 {$mode objfpc}{$H+}
 
@@ -9,14 +9,22 @@ interface
 
 uses
   Classes, SysUtils, Math, Forms, Controls, Graphics, StdCtrls, ExtCtrls,
-  ZSearch.Types, ZSearch.Llm, ZSearch.Theme;
+  ZSearch.Types, ZSearch.Llm, ZSearch.Image, ZSearch.Theme, ZSearch.UI;
 
 type
   TSettingsForm = class(TForm)
-    HeaderPanel: TPanel;
+    HeaderPanel: TZSPanel;
+    PanelHeaderLine: TPanel;
     LblSettingsTitle: TLabel;
     LblSettingsSub: TLabel;
-    PnlProvider: TPanel;
+    FooterPanel: TZSPanel;
+    PanelFooterLine: TPanel;
+    LblTestResult: TLabel;
+    BtnTestProvider: TZSButton;
+    BtnSave: TZSButton;
+    BtnCancel: TZSButton;
+    BodyHost: TPanel;
+    PnlProvider: TZSPanel;
     LblGrpProvider: TLabel;
     LblProvider: TLabel;
     ComboProvider: TComboBox;
@@ -25,6 +33,7 @@ type
     LblLocalHint: TLabel;
     LblLocalModel: TLabel;
     EditLocalModel: TEdit;
+    LblLocalModelHint: TLabel;
     LblDsKey: TLabel;
     EditDsKey: TEdit;
     LblDsModel: TLabel;
@@ -32,7 +41,15 @@ type
     LblDsBase: TLabel;
     EditDsBase: TEdit;
     LblDsHint: TLabel;
-    PnlRuntime: TPanel;
+    PnlVision: TZSPanel;
+    LblGrpVision: TLabel;
+    LblVisionUrl: TLabel;
+    EditVisionUrl: TEdit;
+    LblVisionModel: TLabel;
+    EditVisionModel: TEdit;
+    LblVisionHint: TLabel;
+    BtnTestVision: TZSButton;
+    PnlRuntime: TZSPanel;
     LblGrpRuntime: TLabel;
     LblTimeout: TLabel;
     EditTimeout: TEdit;
@@ -45,20 +62,16 @@ type
     LblMaxVariants: TLabel;
     EditMaxVariants: TEdit;
     LblRuntimeHint: TLabel;
-    PnlCred: TPanel;
+    PnlCred: TZSPanel;
     LblGrpCred: TLabel;
     LblBaidu: TLabel;
     EditBaiduCookie: TEdit;
     LblGithub: TLabel;
     EditGithubToken: TEdit;
-    FooterPanel: TPanel;
-    LblTestResult: TLabel;
-    BtnTestProvider: TButton;
-    BtnSave: TButton;
-    BtnCancel: TButton;
     procedure FormCreate(Sender: TObject);
     procedure ComboProviderChange(Sender: TObject);
     procedure BtnTestProviderClick(Sender: TObject);
+    procedure BtnTestVisionClick(Sender: TObject);
     procedure BtnSaveClick(Sender: TObject);
     procedure BtnCancelClick(Sender: TObject);
   private
@@ -105,6 +118,8 @@ begin
   EditDsKey.Text := FCfg.DeepSeekApiKey;
   EditDsModel.Text := FCfg.DeepSeekModel;
   EditDsBase.Text := FCfg.DeepSeekBaseUrl;
+  EditVisionUrl.Text := FCfg.VisionBaseUrl;
+  EditVisionModel.Text := FCfg.VisionModel;
   EditTimeout.Text := IntToStr(FCfg.TimeoutSec);
   EditFetchTimeout.Text := IntToStr(FCfg.FetchTimeoutSec);
   EditMaxPerEngine.Text := IntToStr(FCfg.MaxPerEngine);
@@ -131,6 +146,10 @@ begin
   C.DeepSeekApiKey := Trim(EditDsKey.Text);
   C.DeepSeekModel := Trim(EditDsModel.Text);
   C.DeepSeekBaseUrl := Trim(EditDsBase.Text);
+  C.VisionBaseUrl := Trim(EditVisionUrl.Text);
+  if C.VisionBaseUrl = '' then C.VisionBaseUrl := C.LocalBaseUrl;
+  C.VisionModel := Trim(EditVisionModel.Text);
+  if C.VisionModel = '' then C.VisionModel := DEFAULT_VISION_MODEL;
   C.TimeoutSec := IntEdit(EditTimeout, 20, 3, 120);
   C.FetchTimeoutSec := IntEdit(EditFetchTimeout, 15, 3, 120);
   C.MaxPerEngine := IntEdit(EditMaxPerEngine, 8, 1, 30);
@@ -149,7 +168,7 @@ begin
   LoadToUi;
   ApplyZSTheme(Self);
   if LblTestResult <> nil then
-    LblTestResult.Font.Color := GZSPalette.Muted;
+    SetLabelTone(LblTestResult, GZSPalette.Muted);
 end;
 
 procedure TSettingsForm.ComboProviderChange(Sender: TObject);
@@ -164,8 +183,8 @@ var
   Ok: Boolean;
 begin
   UiToCfg(Tmp);
-  LblTestResult.Caption := '正在测试连接…';
-  LblTestResult.Font.Color := GZSPalette.Muted;
+  LblTestResult.Caption := '正在测试计算源连接…';
+  SetLabelTone(LblTestResult, GZSPalette.Muted);
   Screen.Cursor := crHourGlass;
   Application.ProcessMessages;
   try
@@ -174,8 +193,29 @@ begin
     Screen.Cursor := crDefault;
   end;
   LblTestResult.Caption := Detail;
-  if Ok then LblTestResult.Font.Color := GZSPalette.Success
-  else LblTestResult.Font.Color := GZSPalette.Warning;
+  if Ok then SetLabelTone(LblTestResult, GZSPalette.Success)
+  else SetLabelTone(LblTestResult, GZSPalette.Warning);
+end;
+
+procedure TSettingsForm.BtnTestVisionClick(Sender: TObject);
+var
+  Tmp: TSearchConfig;
+  Detail: string;
+  Ok: Boolean;
+begin
+  UiToCfg(Tmp);
+  LblTestResult.Caption := '正在测试本地视觉模型…';
+  SetLabelTone(LblTestResult, GZSPalette.Muted);
+  Screen.Cursor := crHourGlass;
+  Application.ProcessMessages;
+  try
+    Ok := TestVisionModel(Tmp, Detail);
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  LblTestResult.Caption := Detail;
+  if Ok then SetLabelTone(LblTestResult, GZSPalette.Success)
+  else SetLabelTone(LblTestResult, GZSPalette.Warning);
 end;
 
 procedure TSettingsForm.BtnSaveClick(Sender: TObject);
@@ -191,7 +231,7 @@ begin
     on E: Exception do
     begin
       LblTestResult.Caption := '保存失败：' + E.Message;
-      LblTestResult.Font.Color := GZSPalette.Danger;
+      SetLabelTone(LblTestResult, GZSPalette.Danger);
       Exit;
     end;
   end;

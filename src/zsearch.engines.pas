@@ -4,6 +4,7 @@ unit ZSearch.Engines;
   bing, so360, quark, baidu, duckduckgo (web)
   github, arxiv, hackernews, stackoverflow (open API)
   limetorrents, magnet_meta (magnet)
+  Plus three image plugins: baidu_image, bing_image and baidu_shitu (reverse image search).
   Each plugin queries one source and normalises its HTML / JSON / Atom reply. }
 
 {$mode objfpc}{$H+}
@@ -28,7 +29,7 @@ function EngineCatalog: TEngineInfoArray;
 function EngineKnown(const Name: string): Boolean;
 function EngineKind(const Name: string): string;
 function RunEngine(const Name, Query: string; const Cfg: TSearchConfig; Limit: Integer;
-  out Items: TSearchItemArray; out Err: string): Boolean;
+  out Items: TSearchItemArray; out Err: string; const ImagePath: string = ''): Boolean;
 
 implementation
 
@@ -37,13 +38,14 @@ const
 
 function EngineCatalog: TEngineInfoArray;
 const
-  NAMES: array[0..10] of string = ('bing', 'so360', 'quark', 'baidu', 'duckduckgo',
-    'github', 'arxiv', 'hackernews', 'stackoverflow', 'limetorrents', 'magnet_meta');
-  KINDS: array[0..10] of string = ('web', 'web', 'web', 'web', 'web',
-    'api', 'api', 'api', 'api', 'magnet', 'magnet');
-  REGIONS: array[0..10] of string = ('any', 'cn', 'cn', 'cn', 'global',
-    'global', 'global', 'global', 'global', 'global', 'global');
-  DESCS: array[0..10] of string = (
+  NAMES: array[0..13] of string = ('bing', 'so360', 'quark', 'baidu', 'duckduckgo',
+    'github', 'arxiv', 'hackernews', 'stackoverflow', 'limetorrents', 'magnet_meta',
+    'baidu_image', 'bing_image', 'baidu_shitu');
+  KINDS: array[0..13] of string = ('web', 'web', 'web', 'web', 'web',
+    'api', 'api', 'api', 'api', 'magnet', 'magnet', 'image', 'image', 'image');
+  REGIONS: array[0..13] of string = ('any', 'cn', 'cn', 'cn', 'global',
+    'global', 'global', 'global', 'global', 'global', 'global', 'cn', 'cn', 'cn');
+  DESCS: array[0..13] of string = (
     '必应网页搜索（li.b_algo 解析）',
     '360 搜索（www.so.com，data-mdurl 真实地址）',
     '夸克 / UC 搜索（m.sm.cn 移动结果页）',
@@ -54,14 +56,17 @@ const
     'Hacker News 讨论（Algolia API）',
     'Stack Overflow 问答（StackExchange API）',
     'LimeTorrents 磁力搜索（结果页 + 详情页 magnet）',
-    '磁力镜像聚合（按做种数排序 + 详情页 magnet 提取）');
-  VERIFIED: array[0..10] of Boolean = (True, True, True, False, False,
-    True, True, True, True, True, True);
+    '磁力镜像聚合（按做种数排序 + 详情页 magnet 提取）',
+    '百度图片搜索（图文结果，带缩略图；高频可能限流）',
+    '必应图片搜索（async JSON 属性解析，带缩略图）',
+    '百度识图（上传图片直出相似图、来源与同款商品）');
+  VERIFIED: array[0..13] of Boolean = (True, True, True, False, False,
+    True, True, True, True, True, True, True, True, True);
 var
   I: Integer;
 begin
-  SetLength(Result, 11);
-  for I := 0 to 10 do
+  SetLength(Result, 14);
+  for I := 0 to 13 do
   begin
     Result[I].Name := NAMES[I];
     Result[I].Kind := KINDS[I];
@@ -70,6 +75,7 @@ begin
     Result[I].Verified := VERIFIED[I];
   end;
 end;
+
 
 function EngineKnown(const Name: string): Boolean;
 var
@@ -94,7 +100,8 @@ begin
 end;
 
 procedure AddItem(var Items: TSearchItemArray; const Title, Url, Snippet, Engine, Kind: string;
-  const Magnet: string = ''; const InfoHash: string = ''; const Size: string = '');
+  const Magnet: string = ''; const InfoHash: string = ''; const Size: string = '';
+  const ThumbUrl: string = '');
 var
   It: TSearchItem;
   T: string;
@@ -110,6 +117,7 @@ begin
   It.Magnet := Magnet;
   It.InfoHash := InfoHash;
   It.Size := Size;
+  It.ThumbUrl := Trim(ThumbUrl);
   It.Rank := Length(Items) + 1;
   It.Matched := False;
   It.Score := 0;
@@ -834,10 +842,413 @@ begin
     Err := '磁力镜像（LimeTorrents 做种排序）：' + Err;
 end;
 
+
+{ ------------------------------------------------------------------ image plugins }
+
+function ImgJsonStr(Obj: TJSONObject; const Key: string): string;
+begin
+  Result := '';
+  if (Obj <> nil) and (Obj.Find(Key) <> nil) and (Obj.Find(Key).JSONType = jtString) then
+    Result := Trim(Obj.Find(Key).AsString);
+end;
+
+function ImgJsonInt(Obj: TJSONObject; const Key: string): Integer;
+begin
+  Result := 0;
+  if (Obj <> nil) and (Obj.Find(Key) <> nil) and (Obj.Find(Key).JSONType = jtNumber) then
+    Result := Obj.Find(Key).AsInteger;
+end;
+
+procedure RunBaiduImage(const Query: string; const Cfg: TSearchConfig; Limit: Integer;
+  out Items: TSearchItemArray; out Err: string);
+var
+  Url, Body, Q, Title, Src, Thumb, ObjUrl, Host, Snippet: string;
+  Resp: THttpResponse;
+  D: TJSONData;
+  Root, It: TJSONObject;
+  Arr: TJSONArray;
+  I, W, H: Integer;
+begin
+  Items := nil;
+  Err := '';
+  Q := UrlEncode(Query, True);
+  Url := 'https://image.baidu.com/search/acjson?tn=resultjson_com&ipn=rj&ct=201326592&is=&fp=result&fr=' +
+    '&word=' + Q + '&queryWord=' + Q +
+    '&cl=2&lm=-1&ie=utf-8&oe=utf-8&st=-1&z=&ic=0&hd=&latest=&copyright=&s=&se=&tab=&width=&height=&face=0' +
+    '&istype=2&qc=&nc=1&expermode=&nojc=&isAsync=&pn=0&rn=' + IntToStr(Max(12, Min(30, Limit * 2))) + '&gsm=1e';
+  Resp := HttpGet(Url, ['Accept: application/json, text/plain, */*',
+    'Accept-Language: zh-CN,zh;q=0.9',
+    'Referer: https://image.baidu.com/search/index?tn=baiduimage'],
+    Cfg.TimeoutSec * 1000, 2500000);
+  if not Resp.OK then begin Err := Resp.Err; Exit; end;
+  Body := DecodeBodyText(Resp.Body, Resp.ContentType);
+  if Resp.Status <> 200 then begin Err := '百度图片返回 HTTP ' + IntToStr(Resp.Status); Exit; end;
+  D := nil;
+  try
+    D := GetJSON(Body);
+  except
+    D := nil;
+  end;
+  if D = nil then begin Err := '百度图片返回内容无法解析'; Exit; end;
+  try
+    if not (D is TJSONObject) then begin Err := '百度图片返回格式异常'; Exit; end;
+    Root := TJSONObject(D);
+    if Root.Find('antiFlag') <> nil then
+    begin
+      Err := '百度图片拒绝访问（触发限流，可稍后重试或改用必应图片）';
+      Exit;
+    end;
+    if not (Root.Find('data') is TJSONArray) then begin Err := '百度图片响应缺少 data'; Exit; end;
+    Arr := TJSONArray(Root.Find('data'));
+    for I := 0 to Arr.Count - 1 do
+    begin
+      if not (Arr.Items[I] is TJSONObject) then Continue;
+      It := TJSONObject(Arr.Items[I]);
+      Thumb := ImgJsonStr(It, 'thumbURL');
+      if Thumb = '' then Thumb := ImgJsonStr(It, 'middleURL');
+      if Thumb = '' then Continue;
+      Title := StripTagsFrag(HtmlUnescape(ImgJsonStr(It, 'fromPageTitleEnc')));
+      if Title = '' then Title := StripTagsFrag(HtmlUnescape(ImgJsonStr(It, 'title')));
+      Src := ImgJsonStr(It, 'fromURLHost');
+      if Copy(Src, 1, 4) <> 'http' then
+      begin
+        ObjUrl := ImgJsonStr(It, 'hoverURL');
+        if Copy(ObjUrl, 1, 4) = 'http' then Src := ObjUrl
+        else Src := Thumb;
+      end;
+      ObjUrl := ImgJsonStr(It, 'middleURL');
+      if ObjUrl = '' then ObjUrl := ImgJsonStr(It, 'hoverURL');
+      Host := HostOf(Src);
+      W := ImgJsonInt(It, 'width');
+      H := ImgJsonInt(It, 'height');
+      Snippet := '图片';
+      if (W > 0) and (H > 0) then Snippet := Snippet + ' · ' + IntToStr(W) + '×' + IntToStr(H);
+      if Host <> '' then Snippet := Snippet + ' · 来源 ' + Host;
+      if Title = '' then Title := '百度图片 · ' + Host;
+      AddItem(Items, Title, Src, Snippet, 'baidu_image', 'image', '', '', '', Thumb);
+      if Length(Items) >= Limit then Break;
+    end;
+  finally
+    D.Free;
+  end;
+end;
+
+procedure RunBingImage(const Query: string; const Cfg: TSearchConfig; Limit: Integer;
+  out Items: TSearchItemArray; out Err: string);
+var
+  Resp: THttpResponse;
+  Html, Raw, Title, Src, Thumb, PageUrl, Desc, Snippet, Host: string;
+  RE: TRegExpr;
+  D: TJSONData;
+  Obj: TJSONObject;
+  Count: Integer;
+begin
+  Items := nil;
+  Err := '';
+  Resp := HttpGet('https://cn.bing.com/images/async?q=' + UrlEncode(Query, True) +
+    '&first=0&count=' + IntToStr(Max(10, Min(35, Limit * 2))) + '&mmasync=1&mkt=zh-CN',
+    ['Accept-Language: zh-CN,zh;q=0.9,en;q=0.8', 'Referer: https://cn.bing.com/images/search'],
+    Cfg.TimeoutSec * 1000, 2500000);
+  if not Resp.OK then begin Err := Resp.Err; Exit; end;
+  Html := DecodeBodyText(Resp.Body, Resp.ContentType);
+  if Resp.Status <> 200 then begin Err := '必应图片返回 HTTP ' + IntToStr(Resp.Status); Exit; end;
+  RE := TRegExpr.Create('\bm="([^"]+)"');
+  try
+    RE.ModifierI := False;
+    Count := 0;
+    if RE.Exec(Html) then
+    repeat
+      Raw := HtmlUnescape(RE.Match[1]);
+      D := nil;
+      try
+        try
+          D := GetJSON(Raw);
+        except
+          D := nil;
+        end;
+        if (D = nil) or (not (D is TJSONObject)) then Continue;
+        Obj := TJSONObject(D);
+        Src := ImgJsonStr(Obj, 'murl');
+        Thumb := ImgJsonStr(Obj, 'turl');
+        PageUrl := ImgJsonStr(Obj, 'purl');
+        Title := ImgJsonStr(Obj, 't');
+        Desc := ImgJsonStr(Obj, 'desc');
+        if Src = '' then Continue;
+        if PageUrl = '' then PageUrl := Src;
+        if Title = '' then Title := Desc;
+        Host := HostOf(PageUrl);
+        Snippet := '图片';
+        if Desc <> '' then Snippet := Snippet + ' · ' + Utf8Clip(Desc, 120);
+        if Host <> '' then Snippet := Snippet + ' · 来源 ' + Host;
+        if Title = '' then Title := '必应图片 · ' + Host;
+        AddItem(Items, Title, PageUrl, Snippet, 'bing_image', 'image', '', '', '', Thumb);
+        Inc(Count);
+      finally
+        D.Free;
+      end;
+      if Count >= Limit then Break;
+    until not RE.ExecNext;
+  finally
+    RE.Free;
+  end;
+  if Length(Items) = 0 then Err := '必应图片未解析到结果';
+end;
+
+function MakeMultipartField(const Boundary, Name, Value: string): string;
+begin
+  Result := '--' + Boundary + #13#10 +
+    'Content-Disposition: form-data; name="' + Name + '"' + #13#10 + #13#10 +
+    Value + #13#10;
+end;
+
+function MakeMultipartFile(const Boundary, Name, FileName, Mime: string;
+  const Data: RawByteString): RawByteString;
+begin
+  Result := '--' + Boundary + #13#10 +
+    'Content-Disposition: form-data; name="' + Name + '"; filename="' + FileName + '"' + #13#10 +
+    'Content-Type: ' + Mime + #13#10 + #13#10;
+  Result := Result + Data + #13#10;
+end;
+
+function ReadBinaryFile(const FileName: string; out Data: RawByteString; out Err: string): Boolean;
+var
+  FS: TFileStream;
+begin
+  Result := False;
+  Data := '';
+  Err := '';
+  if not FileExists(FileName) then begin Err := '图片文件不存在'; Exit; end;
+  try
+    FS := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(Data, FS.Size);
+      if FS.Size > 0 then FS.ReadBuffer(Data[1], FS.Size);
+    finally
+      FS.Free;
+    end;
+    Result := Length(Data) > 0;
+    if not Result then Err := '图片文件为空';
+  except
+    on E: Exception do Err := '读取图片失败：' + E.Message;
+  end;
+end;
+
+function ExtractBracketArray(const Html: string; const Marker: string): string;
+var
+  P, StartP, I, Depth, N: Integer;
+  InStr, Esc: Boolean;
+  C: Char;
+begin
+  Result := '';
+  I := Pos(Marker, Html);
+  if I <= 0 then Exit;
+  P := Pos('[', Copy(Html, I, MaxInt));
+  if P <= 0 then Exit;
+  StartP := I + P - 1;
+  P := StartP;
+  Depth := 0;
+  InStr := False;
+  Esc := False;
+  N := Length(Html);
+  while P <= N do
+  begin
+    C := Html[P];
+    if InStr then
+    begin
+      if Esc then Esc := False
+      else if C = '\' then Esc := True
+      else if C = '"' then InStr := False;
+    end
+    else
+    begin
+      if C = '"' then InStr := True
+      else if C = '[' then Inc(Depth)
+      else if C = ']' then
+      begin
+        Dec(Depth);
+        if Depth = 0 then
+        begin
+          Result := Copy(Html, StartP, P - StartP + 1);
+          Exit;
+        end;
+      end;
+    end;
+    Inc(P);
+  end;
+end;
+
+procedure RunBaiduShitu(const Query, ImagePath: string; const Cfg: TSearchConfig; Limit: Integer;
+  out Items: TSearchItemArray; out Err: string);
+var
+  Data: RawByteString;
+  Boundary, Mime, FileName, Body, UploadUrl, ResultUrl, Page, CardJson, FirstUrl, AjaxBody: string;
+  Resp, Resp2, Resp3: THttpResponse;
+  D, D2, D3: TJSONData;
+  Root, It, Tpl, DataObj, CardObj: TJSONObject;
+  Arr, List: TJSONArray;
+  I, J, N: Integer;
+  UrlStr, Thumb, Title, Snippet, Host, W, H: string;
+begin
+  Items := nil;
+  Err := '';
+  if Trim(ImagePath) = '' then
+  begin
+    Err := '未提供图片（以图搜图插件需要先选图）';
+    Exit;
+  end;
+  if not ReadBinaryFile(ImagePath, Data, Err) then Exit;
+  FileName := ExtractFileName(ImagePath);
+  Mime := 'image/jpeg';
+  if LowerCase(ExtractFileExt(FileName)) = '.png' then Mime := 'image/png';
+  Boundary := '----ZSearchStudioBoundary' + IntToHex(GetTickCount64, 12);
+  Body := MakeMultipartFile(Boundary, 'image', FileName, Mime, Data) +
+    MakeMultipartField(Boundary, 'tn', 'pc') +
+    MakeMultipartField(Boundary, 'from', 'pc') +
+    MakeMultipartField(Boundary, 'image_source', 'PC_UPLOAD_SEARCH_FILE') +
+    MakeMultipartField(Boundary, 'range', '{"page_from": "searchResult"}') +
+    '--' + Boundary + '--' + #13#10;
+  UploadUrl := 'https://graph.baidu.com/upload?uptime=' + IntToStr(GetTickCount64);
+  Resp := HttpPostRaw(UploadUrl, Body, 'multipart/form-data; boundary=' + Boundary,
+    ['Accept: application/json, text/plain, */*',
+     'Accept-Language: zh-CN,zh;q=0.9',
+     'Referer: https://graph.baidu.com/pcpage/index?tpl_from=pc',
+     'Origin: https://graph.baidu.com',
+     'Acs-Token: '],
+    Max(Cfg.TimeoutSec, 30) * 1000, 1000000);
+  if not Resp.OK then begin Err := '百度识图上传失败：' + Resp.Err; Exit; end;
+  UploadUrl := DecodeBodyText(Resp.Body, Resp.ContentType);
+  if Resp.Status <> 200 then begin Err := '百度识图返回 HTTP ' + IntToStr(Resp.Status); Exit; end;
+  D := nil;
+  try
+    D := GetJSON(UploadUrl);
+  except
+    D := nil;
+  end;
+  if D = nil then begin Err := '百度识图上传响应无法解析'; Exit; end;
+  ResultUrl := '';
+  try
+    if not (D is TJSONObject) then begin Err := '百度识图上传响应格式异常'; Exit; end;
+    Root := TJSONObject(D);
+    if ImgJsonInt(Root, 'status') <> 0 then
+    begin
+      Err := '百度识图拒绝上传：' + ImgJsonStr(Root, 'msg');
+      Exit;
+    end;
+    if Root.Find('data') is TJSONObject then
+      ResultUrl := ImgJsonStr(TJSONObject(Root.Find('data')), 'url');
+  finally
+    D.Free;
+  end;
+  if ResultUrl = '' then begin Err := '百度识图未返回结果页链接'; Exit; end;
+  ResultUrl := HtmlUnescape(ResultUrl);
+  AddItem(Items, '百度识图：以图搜图结果页', ResultUrl,
+    '已上传图片到百度识图，可打开结果页查看识别结果、相似图片与来源。', 'baidu_shitu', 'image');
+  { Fetch result page to discover the similar-image AJAX endpoint and product card. }
+  Resp2 := HttpGet(ResultUrl, ['Accept-Language: zh-CN,zh;q=0.9',
+    'Referer: https://graph.baidu.com/pcpage/index?tpl_from=pc'],
+    Max(Cfg.TimeoutSec, 25) * 1000, 2500000);
+  FirstUrl := '';
+  if Resp2.OK and (Resp2.Status = 200) then
+  begin
+    Page := DecodeBodyText(Resp2.Body, Resp2.ContentType);
+    CardJson := ExtractBracketArray(Page, 'window.cardData');
+    if CardJson <> '' then
+    begin
+      D2 := nil;
+      try
+        D2 := GetJSON(CardJson);
+      except
+        D2 := nil;
+      end;
+      if (D2 <> nil) and (D2 is TJSONArray) then
+      begin
+        Arr := TJSONArray(D2);
+        for I := 0 to Arr.Count - 1 do
+        begin
+          if not (Arr.Items[I] is TJSONObject) then Continue;
+          CardObj := TJSONObject(Arr.Items[I]);
+          if (ImgJsonStr(CardObj, 'cardName') = 'simipic') and (CardObj.Find('tplData') is TJSONObject) then
+          begin
+            Tpl := TJSONObject(CardObj.Find('tplData'));
+            FirstUrl := HtmlUnescape(ImgJsonStr(Tpl, 'firstUrl'));
+          end
+          else if (ImgJsonStr(CardObj, 'cardName') = 'product') and (CardObj.Find('tplData') is TJSONObject) then
+          begin
+            Tpl := TJSONObject(CardObj.Find('tplData'));
+            if Tpl.Find('list') is TJSONArray then
+            begin
+              List := TJSONArray(Tpl.Find('list'));
+              N := 0;
+              for J := 0 to List.Count - 1 do
+              begin
+                if not (List.Items[J] is TJSONObject) then Continue;
+                It := TJSONObject(List.Items[J]);
+                Title := HtmlUnescape(ImgJsonStr(It, 'desc'));
+                UrlStr := HtmlUnescape(ImgJsonStr(It, 'buyurl'));
+                Thumb := HtmlUnescape(ImgJsonStr(It, 'imgurl'));
+                if (Title = '') or (UrlStr = '') then Continue;
+                Snippet := '同款商品 · ' + ImgJsonStr(It, 'source');
+                if ImgJsonStr(It, 'text') <> '' then Snippet := Snippet + ' · ' + ImgJsonStr(It, 'text');
+                AddItem(Items, Title, UrlStr, Snippet, 'baidu_shitu', 'image', '', '', '', Thumb);
+                Inc(N);
+                if N >= 3 then Break;
+              end;
+            end;
+          end;
+        end;
+      end;
+      D2.Free;
+    end;
+  end;
+  if FirstUrl = '' then Exit;
+  Resp3 := HttpGet(FirstUrl, ['Accept: application/json, text/plain, */*',
+    'Accept-Language: zh-CN,zh;q=0.9', 'Referer: ' + ResultUrl],
+    Max(Cfg.TimeoutSec, 25) * 1000, 2500000);
+  if not (Resp3.OK and (Resp3.Status = 200)) then Exit;
+  AjaxBody := DecodeBodyText(Resp3.Body, Resp3.ContentType);
+  D3 := nil;
+  try
+    D3 := GetJSON(AjaxBody);
+  except
+    D3 := nil;
+  end;
+  if D3 = nil then Exit;
+  try
+    if not (D3 is TJSONObject) then Exit;
+    DataObj := TJSONObject(D3).Find('data') as TJSONObject;
+    if (DataObj = nil) or (not (DataObj.Find('list') is TJSONArray)) then Exit;
+    List := TJSONArray(DataObj.Find('list'));
+    N := 0;
+    for I := 0 to List.Count - 1 do
+    begin
+      if not (List.Items[I] is TJSONObject) then Continue;
+      It := TJSONObject(List.Items[I]);
+      UrlStr := HtmlUnescape(ImgJsonStr(It, 'fromUrl'));
+      Thumb := HtmlUnescape(ImgJsonStr(It, 'thumbUrl'));
+      if UrlStr = '' then UrlStr := HtmlUnescape(ImgJsonStr(It, 'objUrl'));
+      if UrlStr = '' then UrlStr := Thumb;
+      if UrlStr = '' then Continue;
+      Host := HostOf(UrlStr);
+      Inc(N);
+      Title := '百度识图相似图片 #' + IntToStr(N);
+      if Host <> '' then Title := Title + ' · ' + Host;
+      W := IntToStr(ImgJsonInt(It, 'width'));
+      H := IntToStr(ImgJsonInt(It, 'height'));
+      Snippet := '相似图片';
+      if (W <> '0') and (H <> '0') then Snippet := Snippet + ' · ' + W + '×' + H;
+      if Host <> '' then Snippet := Snippet + ' · 来源 ' + Host;
+      AddItem(Items, Title, UrlStr, Snippet, 'baidu_shitu', 'image', '', '', '', Thumb);
+      if Length(Items) - 1 >= Limit then Break;
+    end;
+  finally
+    D3.Free;
+  end;
+end;
+
 { ------------------------------------------------------------------ dispatch }
 
 function RunEngine(const Name, Query: string; const Cfg: TSearchConfig; Limit: Integer;
-  out Items: TSearchItemArray; out Err: string): Boolean;
+  out Items: TSearchItemArray; out Err: string; const ImagePath: string = ''): Boolean;
 var
   N: string;
 begin
@@ -856,6 +1267,9 @@ begin
     else if N = 'stackoverflow' then RunStackOverflow(Query, Cfg, Limit, Items, Err)
     else if N = 'limetorrents' then RunLimeTorrents(Query, Cfg, Limit, Items, Err)
     else if N = 'magnet_meta' then RunMagnetMeta(Query, Cfg, Limit, Items, Err)
+    else if N = 'baidu_image' then RunBaiduImage(Query, Cfg, Limit, Items, Err)
+    else if N = 'bing_image' then RunBingImage(Query, Cfg, Limit, Items, Err)
+    else if N = 'baidu_shitu' then RunBaiduShitu(Query, ImagePath, Cfg, Limit, Items, Err)
     else
     begin
       Err := '未知插件：' + Name;
