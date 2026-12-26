@@ -11,7 +11,7 @@ interface
 
 uses
   SysUtils, Classes, SyncObjs, Math, StrUtils, LazUTF8, RegExpr,
-  ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter, ZSearch.Image, ZSearch.Agent;
+  ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter, ZSearch.Image, ZSearch.Agent, ZSearch.Wiki;
 
 type
   TCrawlCand = record
@@ -115,6 +115,7 @@ begin
   else if Name = 'baidu_image' then Result := '百度图片'
   else if Name = 'bing_image' then Result := '必应图片'
   else if Name = 'baidu_shitu' then Result := '百度识图'
+  else if Name = 'wiki' then Result := '本地 Wiki'
   else if Name = 'site' then Result := '指定站点'
   else Result := Name;
 end;
@@ -395,6 +396,10 @@ var
   Steps: TAgentStepArray;
   EffSite: string;
   EffFetch: Integer;
+  WikiBase, WikiInfo, WikiErr, WikiStat: string;
+  WikiRes: TSearchItemArray;
+  WikiCount, WikiT0, WikiElapsed: QWord;
+  WikiOk: Boolean;
 
   function EngLabels(const A: TStringArray): string;
   var
@@ -749,6 +754,54 @@ begin
       end;
     end;
 
+    { 3a. zWiki-LF local knowledge source: auto-probe and recall first.
+      Wiki items enter the same RRF / crawl / feedback-filter pipeline as web hits. }
+    if FCfg.WikiEnabled and (FImagePath = '') and (not Terminated) then
+    begin
+      WikiBase := WikiBaseUrl(FCfg);
+      if WikiProbe(WikiBase, 1500, WikiInfo) then
+      begin
+        AddLog('本地知识源在线：' + WikiInfo + '（' + WikiBase + '），优先检索 Wiki 并补充公共引擎');
+        WikiCount := 0;
+        WikiT0 := GetTickCount64;
+        WikiOk := SearchWiki(WikiBase, FQuery, Max(4, FCfg.MaxPerEngine), WikiRes, WikiErr);
+        if WikiOk then
+        begin
+          WikiCount := Length(WikiRes);
+          if WikiCount > 0 then AddUnique(WikiRes, 1.45);
+        end
+        else if WikiErr <> '' then
+          AddLog('本地 Wiki 检索：' + WikiErr);
+        { Agent-planned first query (often more targeted than the raw user prompt). }
+        if (not Terminated) and (Length(Steps) > 0) and (Trim(Steps[0].Query) <> '') and
+           (not SameText(Trim(Steps[0].Query), Trim(FQuery))) then
+        begin
+          if SearchWiki(WikiBase, Steps[0].Query, Max(4, FCfg.MaxPerEngine), WikiRes, WikiErr) then
+          begin
+            WikiCount := WikiCount + Length(WikiRes);
+            if Length(WikiRes) > 0 then AddUnique(WikiRes, 1.25);
+          end;
+        end;
+        WikiElapsed := GetTickCount64 - WikiT0;
+        WikiStat := EngineLabel(WIKI_ENGINE) + '：' + IntToStr(WikiCount) + ' 条 · ' +
+          IntToStr(WikiElapsed) + 'ms' + IfThen(WikiErr <> '', '（' + Copy(WikiErr, 1, 60) + '）', '');
+        if StatSeen.IndexOf(WIKI_ENGINE) < 0 then
+        begin
+          StatSeen.Add(WIKI_ENGINE);
+          FLock.Enter;
+          try
+            SetLength(FState.EngineStats, Length(FState.EngineStats) + 1);
+            FState.EngineStats[High(FState.EngineStats)] := WikiStat;
+          finally
+            FLock.Leave;
+          end;
+        end;
+        AddLog('  [本地 Wiki] ' + WikiStat);
+      end
+      else
+        AddLog('未检测到本机 zWiki-LF（' + WikiBase + '），按公共搜索引擎检索');
+    end;
+
     { 3. Multi-step, multi-engine recall (dedup + RRF) }
     if AgentOn then SetPhase('Agent 正在调度来源并召回…', 16)
     else SetPhase('正在多引擎召回…', 16);
@@ -854,6 +907,19 @@ begin
     CommitRaw(Items);
     SetPhase('正在二次过滤（规则 + 反馈 + AI 判定）…', 74);
     ApplyRules(FQuery, IntentIdx, FCfg, Items);
+    { Local Wiki hits are the user's own curated knowledge: if a hit was only dropped by
+      the keyword-score threshold (not by excluded words / feedback), keep it as a local
+      knowledge match so it still reaches the final answer. }
+    for I := 0 to High(Items) do
+      if (Items[I].Engine = WIKI_ENGINE) and (not Items[I].Matched) and
+         (Copy(Items[I].BlockReason, 1, 5) = '得分 ') then
+      begin
+        Items[I].Matched := True;
+        Items[I].BlockReason := '';
+        if Items[I].Score < FCfg.Filter.MinScore + 0.05 then
+          Items[I].Score := FCfg.Filter.MinScore + 0.05;
+        Items[I].CatReason := Items[I].CatReason + '本地 Wiki 命中保留；';
+      end;
     { Image-mode results come directly from the vision-derived query / reverse image
       upload; do not let keyword scoring drop them as irrelevant. }
     if FImagePath <> '' then

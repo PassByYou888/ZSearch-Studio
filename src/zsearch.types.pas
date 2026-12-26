@@ -68,6 +68,8 @@ type
     GithubToken: string;
     Theme: string;               // light / dark
     UseAgent: Boolean;           // 1.2: Agent autonomous planning (engines, queries, result types)
+    WikiEnabled: Boolean;        // 0.8: auto-probe local zWiki-LF as first-priority knowledge source
+    WikiUrl: string;             // e.g. http://127.0.0.1:8790
     Filter: TFilterRules;
   end;
 
@@ -92,6 +94,7 @@ const
   DEFAULT_VISION_MODEL = 'qwen3-vl-4b-instruct';
   DEFAULT_ENGINES_CSV = 'bing,so360,quark,baidu,github,arxiv,hackernews,stackoverflow,limetorrents,magnet_meta,baidu_image,bing_image,baidu_shitu';
   DEFAULT_DEEPSEEK_URL = 'https://api.deepseek.com/v1';
+  DEFAULT_WIKI_URL = 'http://127.0.0.1:8790';
   DEFAULT_DEEPSEEK_MODEL = 'deepseek-chat';
 
 function DefaultConfig: TSearchConfig;
@@ -158,6 +161,9 @@ begin
   Result.GithubToken := '';
   Result.Theme := 'light';
   Result.UseAgent := True;
+  Result.WikiEnabled := True;
+  Result.WikiUrl := Trim(GetEnvironmentVariable('ZWIKI_URL'));
+  if Result.WikiUrl = '' then Result.WikiUrl := DEFAULT_WIKI_URL;
   Result.Filter.IncludeWords := nil;
   Result.Filter.ExcludeWords := SplitWords('广告 推广 优惠券 领红包');
   Result.Filter.MinScore := 0.15;
@@ -440,6 +446,8 @@ begin
       Result.GithubToken := JGetStr(Root, 'github_token', '');
       Result.Theme := JGetStr(Root, 'theme', 'light');
       Result.UseAgent := JGetBool(Root, 'agent_mode', True);
+      Result.WikiEnabled := JGetBool(Root, 'wiki_enabled', True);
+      Result.WikiUrl := JGetStr(Root, 'wiki_url', Result.WikiUrl);
       if Root.Find('filter') is TJSONObject then
       begin
         F := TJSONObject(Root.Find('filter'));
@@ -464,6 +472,7 @@ begin
   if (Result.MaxVariants < 1) or (Result.MaxVariants > 5) then Result.MaxVariants := 3;
   if Length(Result.Engines) = 0 then
     Result.Engines := SplitComma(DEFAULT_ENGINES_CSV);
+  if Trim(Result.WikiUrl) = '' then Result.WikiUrl := DEFAULT_WIKI_URL;
 end;
 
 function JsonStrArray(const A: TStringArray): string;
@@ -509,6 +518,8 @@ begin
     L.Add('  "github_token": "' + JsonEscape(Cfg.GithubToken) + '",');
     L.Add('  "theme": "' + JsonEscape(Cfg.Theme) + '",');
     L.Add('  "agent_mode": ' + LowerCase(BoolToStr(Cfg.UseAgent, 'true', 'false')) + ',');
+    L.Add('  "wiki_enabled": ' + LowerCase(BoolToStr(Cfg.WikiEnabled, 'true', 'false')) + ',');
+    L.Add('  "wiki_url": "' + JsonEscape(Cfg.WikiUrl) + '",');
     L.Add('  "filter": {');
     L.Add('    "include_words": ' + JsonStrArray(Cfg.Filter.IncludeWords) + ',');
     L.Add('    "exclude_words": ' + JsonStrArray(Cfg.Filter.ExcludeWords) + ',');

@@ -284,6 +284,12 @@ begin
     bonus := bonus + 0.12;
     Reasons := Reasons + '已取到 magnet；';
   end;
+  { Local zWiki-LF knowledge hits get a priority boost so they rank above public web noise. }
+  if SameText(It.Engine, 'wiki') then
+  begin
+    bonus := bonus + 0.16;
+    Reasons := Reasons + '本机 Wiki 知识源优先；';
+  end;
   S := S + bonus;
 
   { Mismatch penalties }

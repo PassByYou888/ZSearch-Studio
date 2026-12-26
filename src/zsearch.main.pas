@@ -705,7 +705,7 @@ begin
     'Agent 会自动决定搜索哪些来源、怎样改写检索式、抓取哪些页面，并按文档、文件、列表等形态整理。' + #13#10 +
     '也可以点击「AI 找图」上传一张照片，让本地视觉模型拆解后再搜索。');
   BootLog('FormCreate grid ok');
-  MemoAnswer.Text := '欢迎使用 ZSearch Studio 1.4.0（Ember & Slate 界面）。' + #13#10#13#10 +
+  MemoAnswer.Text := '欢迎使用 ZSearch Studio 1.5.0（Ember & Slate 界面）。' + #13#10#13#10 +
     'Agent 搜索：你只需在输入条里说出要什么，Agent 会自动选择搜索来源与检索式，' +
     '边搜边爬、过滤噪音，再按你要的形态（文档 / 文件 / URL / 列表 / 纯文本 / 图片等）整理结果。' + #13#10#13#10 +
     '左侧是 Agent 可用来源池，可排除不想用的来源；顶部「对话联动」可把当前需求直接带入 Z-AgentChat，' +

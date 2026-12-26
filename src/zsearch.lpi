@@ -143,6 +143,10 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="zsearch.wiki.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="zsearch.ui.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>
