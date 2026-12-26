@@ -1,27 +1,32 @@
-# ZSearch Studio 1.3.0
+# ZSearch Studio 1.4.0
 > 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + Ember & Slate 双主题 + 14 个自研搜索插件 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图 + 与 Z-AgentChat 双向对话联动，MIT 许可证。**
+**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + Ember & Slate 双主题 + 首次启动自选本地模型配置并自动下载 + 14 个自研搜索插件 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图 + 与 Z-AgentChat 双向对话联动，MIT 许可证。**
 
 ![ZSearch Studio 主视觉](assets/branding/zsearch-studio-hero-1600x900.png)
 
 ## 这个仓库有什么用
 
-## 1.3 更新重点
+## 1.4 更新重点
 
-- **与 Z-AgentChat 双向联动**：顶栏新增「对话联动」按钮，可把当前输入作为 `--prefill` 直接带入 Z-AgentChat 对话；Z-AgentChat 3.1 在对话中按「联网·自动 / 总是 / 关闭」判断是否联网，需要时自动调用本工具的本机 CLI、引擎池、爬虫与过滤链，把来源、编号引用与「已联网搜索 · N 条来源」徽标顺滑回注回答；点击徽标可反向打开 ZSearch Studio 并继续检索。
+- **首启向导重做（Ember & Slate）**：启动器不再自动静默下载两款模型，而是先让用户选择「标准模式（文本 + 视觉，约 7 GB）」「仅文本模式（约 4 GB）」或「纯规则模式（零下载、立即进入）」，再自动部署内置 Z-AgentHub 运行时、按选择下载模型、拉起本地推理并打开主界面。纯规则模式把配置直接写为 `provider: "off"`，随时可在设置中切换为本地模型。
+- **安装器与 Z-AgentChat 统一**：改为与 Z-AgentChat 同风格的 Inno Setup 7 现代向导（当前用户安装、无需管理员、品牌图标、开始菜单 / 桌面快捷方式 / 使用手册入口 / 标准卸载项），不再使用 7z SFX 自解压脚本。
+- **保持独立工程**：ZSearch Studio 独立运行，不依赖 Z-AgentChat；同时保持「对话联动」按钮与 `--prefill` 双向衔接，Z-AgentChat 3.2 也会自动发现独立安装的 ZSearch Studio。
+- **版本与安装包**：`ZSearchStudio-Setup-1.4.0.exe` 为 Windows x64 独立安装程序；对外 Release 只发布安装程序，不提供便携压缩包。
+
+### 1.3 已交付能力
+
+- **与 Z-AgentChat 双向联动**：顶栏「对话联动」按钮可把当前输入作为 `--prefill` 带入 Z-AgentChat；Z-AgentChat 3.2 在对话中按「联网·自动 / 总是 / 关闭」判断是否联网，需要时自动调用本工具的本机 CLI、引擎池、爬虫与过滤链，把来源、编号引用与「已联网搜索 · N 条来源」徽标回注回答；点击徽标可反向打开 ZSearch Studio 并继续检索。
 - **统一 Ember & Slate 双主题**：ZSearch Studio 与 Z-AgentChat 共用余烬橙 + 暖羊皮纸 / 暖黑语义色板，主界面、结果卡片、详情与设置窗体整体重绘，保持 `.lfm + .pas` 成对维护。
-- **版本与安装包**：`ZSearchStudio-Setup-1.3.0.exe` 仍为 Windows x64 7z SFX 安装程序，自带内置 Z-AgentHub 运行环境与本地模型引导；对外 Release 只发布安装程序，不提供便携压缩包。
-
-- **品牌图标与开箱手册（1.3.0）**：代码绘制独立品牌图标（16–256 多尺寸 `.ico` / 512 PNG），编译时嵌入主程序与启动器 exe，安装后的开始菜单、桌面、卸载项与「应用和功能」均显示自有图标；安装包内置 `docs\USER_MANUAL_zh.pdf` 使用手册与 `assets\branding\` 宣传图，开始菜单新增「ZSearch Studio 使用手册」入口。
-- **Agent 自动搜索（1.2 起）**：用户只需在输入条写下要找什么，勾选「Agent 自动规划」后由本地或 DeepSeek 模型充当 Agent：先判断意图与期望结果形态，自主决定从哪些插件、用哪几条改写检索式分别搜索，首轮覆盖不足时自动复盘并执行补充检索，再并发抓取正文、过滤、整理为可直接使用的回答。
+- **品牌图标与开箱手册**：代码绘制独立品牌图标（16–256 多尺寸 `.ico` / 512 PNG），编译时嵌入主程序与启动器 exe，安装后的开始菜单、桌面、卸载项与「应用和功能」均显示自有图标；安装包内置 `docs\USER_MANUAL_zh.pdf` 使用手册与 `assets\branding\` 宣传图，开始菜单提供「ZSearch Studio 使用手册」入口。
+- **Agent 自动搜索**：用户只需在输入条写下要找什么，勾选「Agent 自动规划」后由本地或 DeepSeek 模型充当 Agent：先判断意图与期望结果形态，自主决定从哪些插件、用哪几条改写检索式分别搜索，首轮覆盖不足时自动复盘并执行补充检索，再并发抓取正文、过滤、整理为可直接使用的回答。
 - **多样化结果形态**：每条结果自动归为文档、文件、纯文本、URL、列表、图片、视频、磁力、代码、论文、网页 11 类；卡片与详情显示「内容类型」和「查看建议」，顶部可按形态筛选，回答会按名称/链接列表、清单或结论等合适形态组织，并保留 `[编号]` 引用。
 - **面向“搜不到就换条路”的深度检索**：桌面端内置 14 个自研插件——必应、360、夸克、百度、DuckDuckGo（可选）、GitHub、arXiv、Hacker News、Stack Overflow、LimeTorrents、磁力镜像、百度图片、必应图片、百度识图；支持指定站点深搜、关键词改写与多轮变体。
 - **本地大模型优先，绕开在线模型的关键词拒绝**：默认使用本机 `qwen3-4b-instruct-2507`（Q8_0 GGUF），Agent 规划、查询改写、相关性判定、带引用回答全部在本机完成；也支持配置 DeepSeek 在线接口作为计算源。
 - **AI 找图 / 以图搜图**：上传或选择一张照片，本机视觉模型（默认 `qwen3-vl-4b-instruct`）先把图片拆成概述、主体、场景、图中文字、风格线索、关键词与多条检索式；随后自动勾选图片插件，多引擎并行召回网页、图片与百度识图同款/相似图，缓存缩略图并在详情页直接预览，最后给出带引用的 AI 回答。
 - **边搜边爬 + 反馈过滤闭环**：多引擎召回后并发抓取正文，经 BM25 与可选向量重排，再由意图分类、词覆盖、必须/排除词、最低分、AI 二次判定和“有用/不相关”反馈学习做二次过滤，最后按信息、文档、文件、电影、视频、软件等类型输出。
 - **按升级 UI 工艺重做界面**：Z-Studio 2.12 语义色板、侧栏 + 卡片式主界面、自绘圆角卡片与按钮、浅色/深色双主题，设置窗体拆成「计算源 / 视觉模型 / 搜索与抓取 / 引擎凭证」四张卡片，全部用 `.lfm + .pas` 成对维护。
-- **成品安装包与源码双交付**：提供 Windows 安装程序（7z SFX，自解压到当前用户目录，无需管理员权限）；首次启动由 Lazarus 启动器自动部署内置 Z-AgentHub 运行环境、下载本地文本与视觉模型并拉起本地推理服务，就绪后打开主界面。
+- **成品安装包与源码双交付**：提供 Windows 独立安装程序（Inno Setup 7，当前用户目录安装，无需管理员权限）；首次启动由 Lazarus 启动器展示三种模型配置，按选择自动部署内置 Z-AgentHub 运行环境、下载模型并拉起本地推理服务，就绪后打开主界面。
 - **可独立传播、可裁剪、可二次开发**：桌面端只依赖 Lazarus LCL；搜索核心 `core/` 只依赖 Python 标准库；Z-AgentHub 运行环境以固定快照放在 `vendor/z-agenthub/`。
 
 ### 适用场景
@@ -36,12 +41,12 @@
 
 ```text
 src/                  Lazarus/FPC 桌面主程序（.lfm + .pas 成对；含图像分析与自绘控件单元）
-launcher/             Lazarus/FPC 启动器：首次运行引导、模型下载进度、拉起主程序
+launcher/             Lazarus/FPC 启动器：Ember & Slate 首启模型选择、下载进度、拉起主程序
 core/                 Python 标准库搜索内核、11 个文本插件与命令行（search_cli.py）
-runtime/bootstrap.py  本地环境引导器：部署 Z-AgentHub、下载文本/视觉模型、启动本地推理、写配置
+runtime/bootstrap.py  本地环境引导器：部署 Z-AgentHub、按 profile 下载模型、启动推理、写配置
 vendor/z-agenthub/    内置 Z-AgentHub 运行时快照（已移除搜索子系统）
-installer/            安装脚本与 7z SFX 配置
-tools/                构建脚本：编译、组装负载、生成安装程序
+installer/            Inno Setup 7 安装脚本（ZSearchStudio.iss）与图标资源
+tools/                构建脚本：编译、图标版本资源、组装负载、调用 ISCC 生成安装程序
 docs/                 使用说明、界面设计、搜索指南与真实截图
 src/zsearch.lpi       主程序工程；launcher/zsearch.launcher.lpi 启动器工程
 ```
@@ -50,9 +55,9 @@ src/zsearch.lpi       主程序工程；launcher/zsearch.launcher.lpi 启动器�
 
 ### 安装程序
 
-1. 从 Release 下载 `ZSearchStudio-Setup-1.3.0.exe` 并运行，按向导完成安装（默认当前用户目录）。
-2. 双击开始菜单或桌面的 **ZSearch Studio**：启动器会依次部署内置 Z-AgentHub、检查/下载本地文本模型（约 4.0 GB）与视觉模型（约 2.5 GB + 0.8 GB 投影文件，均支持断点续传）、启动本地推理服务并写入配置。
-3. 就绪后自动打开主界面，输入需求即可搜索；点击「AI 找图」选择图片即可开始以图搜图。首次启动需要网络，之后可完全离线推理（搜索引擎与网页抓取本身仍需联网）。
+1. 从 Release 下载 `ZSearchStudio-Setup-1.4.0.exe` 并运行，按 Inno Setup 向导完成安装（默认当前用户目录 `%LOCALAPPDATA%\Programs\ZSearch Studio`，无需管理员权限）。
+2. 双击开始菜单或桌面的 **ZSearch Studio** 打开启动向导：选择「标准模式（文本 + 视觉）」「仅文本模式」或「纯规则模式」，点击「开始并进入 ZSearch」。
+3. 程序按所选配置自动部署内置 Z-AgentHub 运行时、检查/下载对应模型（支持断点续传）、启动本地推理服务并写入 `app\zsearch.config.json`，就绪后自动打开主界面；之后启动会直接复用已下载模型。首次下载需要网络，完成后推理可离线进行（搜索引擎与网页抓取本身仍需联网）。
 
 ### 从源码构建
 
@@ -63,12 +68,13 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 ```
 
 ```powershell
-# 生成 Windows 安装程序（需要 7-Zip、嵌入式 Python 包与自编译/官方 llama.cpp Windows 目录）
+# 生成 Windows 安装程序（Inno Setup 7；需要 ISCC.exe、嵌入式 Python 包与 llama.cpp Windows 目录）
+powershell -ExecutionPolicy Bypass -File tools\build_resources.ps1
 powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 `
-  -Version 1.3.0 `
+  -Version 1.4.0 `
   -PythonZip tools\.cache\python-3.12.9-embed-amd64.zip `
   -LlamaDir tools\.cache\llama-cpu `
-  -SfxModule tools\cache\7zS.sfx
+  -Iscc "ISCC.exe"
 ```
 
 ### 直接运行搜索内核 CLI
@@ -80,7 +86,7 @@ python core\search_cli.py --config core\zsearch.config.example.json ai "Python G
 python core\search_cli.py --config core\zsearch.config.example.json site https://docs.python.org "asyncio event loop" --max-pages 8
 ```
 
-桌面主程序同样支持无界面参数：`zsearch.exe --cli --query="..." --provider=local --out=result.json`（Z-AgentChat 3.1 通过该入口自动调用本工具）（默认 Agent 模式，`--manual` 切换为手动来源/类型，`--agent` 强制 Agent）、`--selftest`、`--smoke`、`--live="..." --shot=live.bmp`、`--auto-image=<图片路径> --shot=find.bmp --tab=answer|detail|log`。
+桌面主程序同样支持无界面参数：`zsearch.exe --cli --query="..." --provider=local --out=result.json`（Z-AgentChat 3.2 通过该入口自动调用本工具）（默认 Agent 模式，`--manual` 切换为手动来源/类型，`--agent` 强制 Agent）、`--selftest`、`--smoke`、`--live="..." --shot=live.bmp`、`--auto-image=<图片路径> --shot=find.bmp --tab=answer|detail|log`。
 
 ## 搜索插件与反馈过滤
 
@@ -101,7 +107,7 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 
 ## 项目状态与边界
 
-- 已验证（1.3.0）：安装包 ZSearchStudio-Setup-1.3.0.exe（24,227,009 字节，SHA-256 DFB8AE9B4E19FFF5B0F9B19B27D8C078EB8E2848E7CD75D7B057CA3BCDCD9F5D）静默试装成功，已安装副本 --selftest 48/48 PASS、--smoke 33/33 PASS，桌面快捷方式、图标与卸载注册表项版本 1.3.0 正确；品牌图标编译嵌入与安装器图标写入、开始菜单/桌面/卸载项快捷方式图标、注册表 `DisplayIcon`、使用手册 PDF 与宣传图打包已验收；1.2.0 的离线自检 48/48、冒烟 33/33 与真实本地模型 Agent / AI 找图实跑记录继续适用；Windows x64 上 Lazarus 4.8 / FPC 3.2.2 全量编译主程序与启动器；`--selftest` 48/48 PASS；`--smoke` 33/33 PASS；真实本地模型 `qwen3-4b-instruct-2507` Agent 实跑成功——AI 自主规划 GitHub/Stack Overflow/百度/360 来源并复盘补充文档检索，输出代码/文档/网页结果与带引用回答；UI 实跑「2024 科幻电影 4K 磁力」由 Agent 调度 LimeTorrents/磁力镜像并自动补充检索，结果形态筛选与详情查看建议正常。1.1 的本地视觉模型 AI 找图实跑记录（识图约 3 秒、整链约 13 秒）仍然适用。
+- 已验证（1.4.0）：`ZSearchStudio-Setup-1.4.0.exe`（Inno Setup 7，Windows x64）静默试装成功，卸载注册表 `DisplayName=ZSearch Studio`、`DisplayVersion=1.4.0`、`DisplayIcon` 指向品牌图标；已安装副本 `--selftest`、`--smoke` 均退出码 0；纯规则 profile 引导实测写入 `provider: "off"` 并跳过模型下载；首启向导 Ember & Slate 界面截图验收。1.2.0 的离线自检 48/48、冒烟 33/33 与真实本地模型 Agent / AI 找图实跑记录继续适用；Windows x64 上 Lazarus 4.8 / FPC 3.2.2 全量编译主程序与启动器；1.1 的本地视觉模型 AI 找图实跑记录（识图约 3 秒、整链约 13 秒）仍然适用。
 - 跨平台：桌面端按 Lazarus/FPC 编写，当前只实测 Windows x64；Linux/macOS 未实测。
 - 百度网页与部分磁力镜像受网络与安全验证影响可能不可用；单个引擎失败只记录在日志，不影响其它引擎。
 - 本地模型回答质量取决于所选模型与显存/内存；GPU 加速需自备支持 Vulkan/CUDA 的 llama.cpp 构建，安装程序默认附带 CPU 版本。
@@ -112,12 +118,12 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 - 使用手册：中文 PDF [docs/USER_MANUAL_zh.pdf](docs/USER_MANUAL_zh.pdf) · 可编辑 HTML [docs/USER_MANUAL_zh.html](docs/USER_MANUAL_zh.html) · Markdown [docs/USER_MANUAL_zh.md](docs/USER_MANUAL_zh.md)
 - 品牌图标：主视觉图标由 `tools/make_brand_assets.py` 纯代码绘制（Pillow + numpy，不使用 AI 生图模型），输出 `assets/branding/zsearch-studio.ico`（16/20/24/32/40/48/64/128/256）、`zsearch-studio-512.png`、`zsearch-studio-256.png` 与尺寸展示图。
 - 编译期嵌入：`tools/build_resources.ps1` 用 `windres` 生成 `src/zsearch.res`（图标 + VERSIONINFO）与 `launcher/zsearch.launcher.res`（图标 + manifest + VERSIONINFO），主程序与启动器 lpr 通过 `{$R}` 编译进 exe。
-- 安装器品牌化：`tools/build_installer.ps1 -Rcedit <rcedit-x64.exe>` 给 7z SFX 模块写入品牌图标与版本信息；`installer/install.ps1` 为桌面/开始菜单/卸载快捷方式设置图标并写入注册表 `DisplayIcon`，附带开始菜单「ZSearch Studio 使用手册」快捷方式。
+- 安装器品牌化：`installer/ZSearchStudio.iss` 通过 `SetupIconFile` / `UninstallDisplayIcon` 与 `[Icons]` 为安装程序、开始菜单、桌面、使用手册和卸载项统一设置品牌图标，Inno Setup 自动写入标准卸载注册表项，不再依赖 7z SFX 与 `rcedit`。
 - 宣传图：`assets/branding/zsearch-studio-hero-1600x900.png`、`assets/branding/zsearch-studio-promo-1200x630.png`。
 
 ## 界面截图
 
-首次启动引导器（自动部署运行时、检查/下载文本与视觉模型并拉起主程序）：
+首次启动向导（Ember & Slate：自选标准 / 仅文本 / 纯规则模式，再自动部署运行时、下载模型并拉起主程序）：
 
 ![首次启动引导器](docs/images/zsearch-launcher.png)
 

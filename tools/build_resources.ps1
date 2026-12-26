@@ -17,8 +17,8 @@ $windres = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | 
 if (-not $windres) { throw 'windres.exe not found; set WINDIRES or LAZARUS_DIR' }
 $ico = (Join-Path $repo 'assets\branding\zsearch-studio.ico').Replace('\','/')
 if (-not (Test-Path -LiteralPath $ico)) { throw "missing icon: $ico" }
-$ver = '1.3.0.0'
-$verComma = '1,3,0,0'
+$ver = '1.4.0.0'
+$verComma = '1,4,0,0'
 
 function New-VersionBlock([string]$Desc, [string]$Internal, [string]$Original) {
 @"
@@ -42,7 +42,7 @@ BEGIN
       VALUE "LegalCopyright", "MIT License"
       VALUE "OriginalFilename", "$Original"
       VALUE "ProductName", "ZSearch Studio"
-      VALUE "ProductVersion", "1.3.0"
+      VALUE "ProductVersion", "1.4.0"
     END
   END
   BLOCK "VarFileInfo"

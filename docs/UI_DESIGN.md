@@ -1,6 +1,6 @@
-# ZSearch Studio 1.3 界面设计说明（Lazarus + FPC / LCL）
+# ZSearch Studio 1.4 界面设计说明（Lazarus + FPC / LCL）
 
-本文记录 ZSearch Studio 1.3 的界面工艺与控件台账，遵循 Z 系 LCL 现行标准与 `92_TOOL_PRODUCT_DESIGN`
+本文记录 ZSearch Studio 1.4 的界面工艺与控件台账，遵循 Z 系 LCL 现行标准与 `92_TOOL_PRODUCT_DESIGN`
 工具即产品体系：文本 `.lfm` 窗体文件与 `.pas` 成对保存，禁止纯代码拼全部控件，正文不小于 12pt，
 自绘控件只在 `TZSPanel` / `TZSButton` 中扩展，所有视觉结论以真实截图复验为准。
 
@@ -69,22 +69,21 @@
 - 冒烟测试 `--smoke` 共 33 项检查（含主窗/设置窗矩形、深色主题、过滤基线、引擎列表、Agent 开关、形态下拉、复制正文、演示答案 Agent 决策、类型辅助函数、离线规则规划、LLM 计划 JSON 解析、形态筛选隔离与恢复等），全部 PASS；截图输出到独立测试目录，不进入仓库。
 - 视觉验收点：无白条/白角、无乱码、文字不截断、按钮对齐、弹窗完整不裁切、深浅主题对比度一致。
 
-## 7. 首次启动引导器窗体
+## 7. 首次启动向导窗体（1.4 Ember & Slate）
 
-| 控件 | 名称 | 说明 |
-|---|---|---|
-| TForm | LauncherForm | 引导窗体，正文字号 12pt 级 |
-| TLabel | LblTitle | 产品名 26pt 粗体 |
-| TLabel | LblSubtitle | 说明自动部署运行时与模型 |
-| TLabel | LblStatus | 当前步骤标题 |
-| TProgressBar | ProgressBar | 按 PROGRESS 输出更新进度 |
-| TMemo | MemoLog | 引导日志（路径已脱敏） |
-| TButton | BtnOpenDir | 打开安装目录 |
-| TButton | BtnRetry | 完成打开主程序/失败重试 |
-| TButton | BtnExit | 退出 |
+- `TForm` · `LauncherForm`：900×720 首启向导弹窗，浅色 Ember & Slate 主题
+- `TZSPanel` · `HeaderPanel`：顶部品牌区：`ShapeBrand` 余烬橙竖条、`LblBrand`、`LblTitle`、`LblSubtitle`
+- `TZSPanel` · `CardStandard / CardText / CardNone`：三张圆角模型配置卡片，选中态用余烬橙边框与浅橙底
+- `TRadioButton` · `RbStandard / RbText / RbNone`：三选一：标准（文本+视觉）/ 仅文本 / 纯规则（零下载）
+- `TLabel` · `LblStep / LblStandardDesc / LblTextDesc / LblNoneDesc`：步骤标题与各配置说明
+- `TLabel` · `LblStatus`：当前状态（强调色表示进行中、红色失败、绿色就绪）
+- `TProgressBar` · `ProgressBar`：按 `PROGRESS n msg` 更新
+- `TMemo` · `MemoLog`：等宽日志区，自动脱敏本地路径
+- `TZSButton` · `BtnStart / BtnRetry / BtnOpenDir / BtnExit`：主操作「开始并进入 ZSearch」、重新检查、打开目录、退出/取消
 
-- 窗体文件：`launcher/zsearch.launcherform.lfm` 与 `.pas` 成对维护，底部按钮固定可见，日志区可滚动。
-- 启动器兼容引导器输出的 `PROGRESS`、`LOG`、`CHECK`、`READY` 行；视觉模型下载与启动复用同一进度协议，无需改动解析逻辑。
+- 窗体文件：`launcher/zsearch.launcherform.lfm` 与 `.pas` 成对维护，工程搜索路径包含 `..\src` 以复用 `zsearch.theme` 与 `zsearch.ui` 的 `TZSPanel` / `TZSButton`。
+- 首次启动不再自动下载：用户先选择配置，点击「开始并进入 ZSearch」后启动器调用 `bootstrap.py --profile <standard|text|none>`，再解析 `PROGRESS` / `LOG` / `READY` 输出；成功自动拉起主程序。
+- 视觉验收：`docs/images/zsearch-launcher.png` 为真实窗口 PrintWindow 截图，三张卡片、说明文字、日志与按钮均完整无截断。
 
 ## 8. 相关文档
 

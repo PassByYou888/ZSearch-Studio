@@ -1,130 +1,282 @@
 object LauncherForm: TLauncherForm
-  Left = 200
-  Height = 520
-  Top = 120
-  Width = 760
-  Caption = 'ZSearch Studio · 本地搜索环境引导'
-  ClientHeight = 520
-  ClientWidth = 760
-  OnCreate = FormCreate
-  OnDestroy = FormDestroy
+  Left = 0
+  Top = 0
+  BorderIcons = [biSystemMenu, biMinimize]
+  BorderStyle = bsSingle
+  Caption = 'ZSearch Studio · 启动向导'
+  ClientHeight = 720
+  ClientWidth = 900
   Color = clWhite
-  Constraints.MinHeight = 480
-  Constraints.MinWidth = 700
-  Font.Height = -16
+  DoubleBuffered = True
+  Font.Height = -13
   Font.Name = 'Microsoft YaHei UI'
   Position = poScreenCenter
-  LCLVersion = '4.8.0.0'
-  object HeaderPanel: TPanel
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  object HeaderPanel: TZSPanel
     Left = 0
-    Height = 92
     Top = 0
-    Width = 760
+    Width = 900
+    Height = 128
     Align = alTop
     BevelOuter = bvNone
-    Color = clWhite
+    Color = clBtnFace
+    CornerRadius = 0
     ParentBackground = False
-    ParentColor = False
     TabOrder = 0
-    object LblTitle: TLabel
-      Left = 24
-      Height = 36
-      Top = 16
+    Tag = 2
+    object ShapeBrand: TShape
+      Left = 40
+      Top = 30
+      Width = 4
+      Height = 62
+      Brush.Color = 194
+      Pen.Style = psClear
+      Tag = 3
+    end
+    object LblBrand: TLabel
+      Left = 58
+      Top = 24
       Width = 300
-      Caption = 'ZSearch Studio'
-      Font.Height = -26
+      Height = 18
+      Caption = 'ZSEARCH STUDIO'
+      Font.Height = -15
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      Tag = 3
+    end
+    object LblTitle: TLabel
+      Left = 56
+      Top = 44
+      Width = 760
+      Height = 38
+      Caption = '先选一个搜索大脑，再开始'
+      Font.Height = -28
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentFont = False
     end
     object LblSubtitle: TLabel
-      Left = 24
-      Height = 22
-      Top = 56
-      Width = 620
-      Caption = '首次启动：部署内置 Z-AgentHub、下载本地文本与视觉模型并加载，随后打开搜索工具'
-      Font.Height = -15
+      Left = 58
+      Top = 86
+      Width = 780
+      Height = 20
+      Caption = 'ZSearch Studio 独立运行，不依赖聊天客户端；按你的选择自动下载模型、加载并打开搜索工具。'
+      Font.Height = -13
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
-      WordWrap = True
+      Tag = 1
     end
   end
-  object LblStatus: TLabel
-    Left = 24
-    Height = 26
-    Top = 108
-    Width = 700
-    Caption = '正在准备运行环境…'
-    Font.Height = -18
+  object LblStep: TLabel
+    Left = 40
+    Top = 148
+    Width = 400
+    Height = 20
+    Caption = '1 · 选择本地模型配置'
+    Font.Height = -16
     Font.Name = 'Microsoft YaHei UI'
     Font.Style = [fsBold]
     ParentFont = False
   end
-  object ProgressBar: TProgressBar
-    Left = 24
-    Height = 22
-    Top = 142
-    Width = 712
-    Anchors = [akLeft, akTop, akRight]
-    BarShowText = True
-    Max = 100
-    Min = 0
-    Position = 0
+  object CardStandard: TZSPanel
+    Left = 40
+    Top = 180
+    Width = 820
+    Height = 92
+    BevelOuter = bvNone
+    Color = clWhite
+    CornerRadius = 12
+    ParentBackground = False
     TabOrder = 1
+    UseThemeBorder = True
+    object RbStandard: TRadioButton
+      Left = 18
+      Top = 14
+      Width = 760
+      Height = 24
+      Caption = '标准模式 · 文本 + 视觉模型（推荐）'
+      Checked = True
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      TabOrder = 0
+      TabStop = True
+      OnClick = RbChoiceClick
+    end
+    object LblStandardDesc: TLabel
+      Left = 40
+      Top = 44
+      Width = 756
+      Height = 38
+      AutoSize = False
+      Caption = '下载 Qwen3-4B 文本模型与 Qwen3-VL 视觉模型，启用完整 AI 搜索、Agent 自动规划与 AI 找图。首次约 7 GB，之后秒启动。'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+      WordWrap = True
+    end
+  end
+  object CardText: TZSPanel
+    Left = 40
+    Top = 280
+    Width = 820
+    Height = 92
+    BevelOuter = bvNone
+    Color = clWhite
+    CornerRadius = 12
+    ParentBackground = False
+    TabOrder = 2
+    UseThemeBorder = True
+    object RbText: TRadioButton
+      Left = 18
+      Top = 14
+      Width = 760
+      Height = 24
+      Caption = '仅文本模式 · 文本模型'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      TabOrder = 0
+      OnClick = RbChoiceClick
+    end
+    object LblTextDesc: TLabel
+      Left = 40
+      Top = 44
+      Width = 756
+      Height = 38
+      AutoSize = False
+      Caption = '只下载 Qwen3-4B 文本模型（约 4 GB），支持 AI 搜索、Agent 自动规划与反馈过滤；AI 找图可稍后在设置中补配视觉模型。'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+      WordWrap = True
+    end
+  end
+  object CardNone: TZSPanel
+    Left = 40
+    Top = 380
+    Width = 820
+    Height = 92
+    BevelOuter = bvNone
+    Color = clWhite
+    CornerRadius = 12
+    ParentBackground = False
+    TabOrder = 3
+    UseThemeBorder = True
+    object RbNone: TRadioButton
+      Left = 18
+      Top = 14
+      Width = 760
+      Height = 24
+      Caption = '纯规则模式 · 不下载模型'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      TabOrder = 0
+      OnClick = RbChoiceClick
+    end
+    object LblNoneDesc: TLabel
+      Left = 40
+      Top = 44
+      Width = 756
+      Height = 38
+      AutoSize = False
+      Caption = '零下载、立即进入。使用内置规则规划与 14 个搜索插件完成多引擎聚合，可随时到设置里切换成本地模型。'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+      WordWrap = True
+    end
+  end
+  object LblStatus: TLabel
+    Left = 40
+    Top = 490
+    Width = 820
+    Height = 20
+    Caption = '准备就绪：选择上方模型配置后点击“开始并进入”。'
+    Font.Height = -14
+    Font.Name = 'Microsoft YaHei UI'
+    Font.Style = [fsBold]
+    ParentFont = False
+    Tag = 3
+  end
+  object ProgressBar: TProgressBar
+    Left = 40
+    Top = 518
+    Width = 820
+    Height = 10
+    TabOrder = 4
   end
   object MemoLog: TMemo
-    Left = 24
-    Height = 266
-    Top = 180
-    Width = 712
-    Anchors = [akLeft, akTop, akRight, akBottom]
+    Left = 40
+    Top = 540
+    Width = 820
+    Height = 94
+    BorderStyle = bsNone
     Color = clBtnFace
-    Font.Height = -15
+    Font.Height = -12
     Font.Name = 'Consolas'
     ParentFont = False
     ReadOnly = True
-    ScrollBars = ssBoth
-    TabOrder = 2
-    WordWrap = False
-  end
-  object BtnOpenDir: TButton
-    Left = 24
-    Height = 40
-    Top = 462
-    Width = 150
-    Anchors = [akLeft, akBottom]
-    Caption = '打开安装目录'
-    Font.Height = -16
-    Font.Name = 'Microsoft YaHei UI'
-    OnClick = BtnOpenDirClick
-    ParentFont = False
-    TabOrder = 4
-  end
-  object BtnRetry: TButton
-    Left = 420
-    Height = 40
-    Top = 462
-    Width = 150
-    Anchors = [akRight, akBottom]
-    Caption = '重新检查'
-    Enabled = False
-    Font.Height = -16
-    Font.Name = 'Microsoft YaHei UI'
-    OnClick = BtnRetryClick
-    ParentFont = False
+    ScrollBars = ssVertical
     TabOrder = 5
   end
-  object BtnExit: TButton
-    Left = 586
-    Height = 40
-    Top = 462
-    Width = 150
-    Anchors = [akRight, akBottom]
-    Caption = '退出'
-    Font.Height = -16
+  object BtnStart: TZSButton
+    Left = 40
+    Top = 650
+    Width = 244
+    Height = 42
+    Caption = '开始并进入 ZSearch'
+    Font.Height = -15
     Font.Name = 'Microsoft YaHei UI'
-    OnClick = BtnExitClick
-    ParentFont = False
+    Font.Style = [fsBold]
     TabOrder = 6
+    ButtonKind = 0
+    OnClick = BtnStartClick
+  end
+  object BtnRetry: TZSButton
+    Left = 296
+    Top = 650
+    Width = 124
+    Height = 42
+    Caption = '重新检查'
+    Enabled = False
+    Font.Height = -13
+    Font.Name = 'Microsoft YaHei UI'
+    TabOrder = 7
+    ButtonKind = 1
+    OnClick = BtnRetryClick
+  end
+  object BtnOpenDir: TZSButton
+    Left = 432
+    Top = 650
+    Width = 132
+    Height = 42
+    Caption = '打开安装目录'
+    Font.Height = -13
+    Font.Name = 'Microsoft YaHei UI'
+    TabOrder = 8
+    ButtonKind = 2
+    OnClick = BtnOpenDirClick
+  end
+  object BtnExit: TZSButton
+    Left = 764
+    Top = 650
+    Width = 96
+    Height = 42
+    Caption = '退出'
+    Font.Height = -13
+    Font.Name = 'Microsoft YaHei UI'
+    TabOrder = 9
+    ButtonKind = 2
+    OnClick = BtnExitClick
   end
 end

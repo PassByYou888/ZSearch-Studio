@@ -1,38 +1,44 @@
-# Build ZSearch Studio Windows installer (7z SFX, per-user install, no admin required).
+# Build ZSearch Studio Windows installer (Inno Setup 7, per-user install, no admin required).
+# 用法：pwsh -File tools\build_installer.ps1 -Version 1.4.0 -LlamaDir <llama.cpp目录> -PythonZip <python-embed.zip> [-Iscc <ISCC.exe>]
 param(
-    [string]$Version = "1.3.0",
+    [string]$Version = "1.4.0",
     [string]$LlamaDir = "",
     [string]$VulkanDir = "",
     [string]$PythonZip = "",
     [string]$OutputDir = "",
-    [string]$SfxModule = "",
-    [string]$Rcedit = "",
+    [string]$Iscc = "",
     [string]$Lazbuild = "",
-    [int]$Compression = 7,
     [switch]$SkipBuild
 )
 
 $ErrorActionPreference = "Stop"
 $Repo = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDir) { $OutputDir = Join-Path $Repo "dist" }
-$SevenZip = Join-Path $env:ProgramFiles "7-Zip\7z.exe"
-if (-not (Test-Path $SevenZip)) { throw "未找到 7-Zip：$SevenZip" }
-if ($SfxModule) {
-    $Sfx = $SfxModule
-} else {
-    $candidates = @(
-        (Join-Path $env:ProgramFiles "7-Zip\7zS.sfx"),
-        (Join-Path $PSScriptRoot "7zS.sfx")
+New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
+
+function Find-Iscc {
+    param([string]$Hint)
+    $cands = @()
+    if ($Hint) { $cands += $Hint }
+    if ($env:INNO_SETUP_ISCC) { $cands += $env:INNO_SETUP_ISCC }
+    $cmd = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
+    if ($cmd) { $cands += $cmd.Source }
+    $cands += @(
+        (Join-Path $env:ProgramFiles "Inno Setup 7\ISCC.exe"),
+        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 7\ISCC.exe")
     )
-    $Sfx = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    foreach ($c in $cands) {
+        if ($c -and (Test-Path -LiteralPath $c)) { return $c }
+    }
+    return ""
 }
-if (-not $Sfx -or -not (Test-Path $Sfx)) { throw "未找到安装器 SFX 模块 7zS.sfx，请用 -SfxModule 指定（7z.sfx 是解压器模块，不执行安装脚本）" }
+$IsccExe = Find-Iscc -Hint $Iscc
+if (-not $IsccExe) { throw "未找到 ISCC.exe，请用 -Iscc 指定或设置 INNO_SETUP_ISCC" }
 
 if (-not $SkipBuild) {
     $Laz = $Lazbuild
     if (-not $Laz) { $Laz = (Get-Command lazbuild.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
-    if (-not $Laz) { $Laz = Join-Path $env:ProgramFiles "Lazarus\lazbuild.exe" }
-    if (-not (Test-Path $Laz)) { throw "未找到 lazbuild.exe，请用 -Lazbuild 指定" }
+    if (-not (Test-Path -LiteralPath $Laz)) { throw "未找到 lazbuild.exe，请用 -Lazbuild 指定" }
     Write-Host "== 编译 ZSearch Studio 主程序 =="
     & $Laz --build-all (Join-Path $Repo "src\zsearch.lpi") | Select-Object -Last 2
     if ($LASTEXITCODE -ne 0) { throw "ZSearch Studio 编译失败" }
@@ -42,97 +48,66 @@ if (-not $SkipBuild) {
 }
 $MainExe = Join-Path $Repo "bin\zsearch.exe"
 $LauncherExe = Join-Path $Repo "bin\zsearch-launcher.exe"
-if (-not (Test-Path $MainExe)) { throw "缺少构建产物：$MainExe" }
-if (-not (Test-Path $LauncherExe)) { throw "缺少构建产物：$LauncherExe" }
-if (-not (Test-Path $LlamaDir)) { throw "请用 -LlamaDir 指定包含 llama-server.exe 的 llama.cpp 运行目录" }
-if (-not (Test-Path (Join-Path $LlamaDir "llama-server.exe"))) { throw "LlamaDir 中缺少 llama-server.exe：$LlamaDir" }
-if (-not $PythonZip -or -not (Test-Path $PythonZip)) { throw "请用 -PythonZip 指定 python-embed-amd64.zip" }
-
-if (-not $Rcedit) {
-    foreach ($cand in @((Join-Path $PSScriptRoot "rcedit-x64.exe"), (Join-Path $Repo "tools\rcedit-x64.exe"), $env:RCEDIT_EXE)) {
-        if ($cand -and (Test-Path -LiteralPath $cand)) { $Rcedit = $cand; break }
-    }
-}
+if (-not (Test-Path -LiteralPath $MainExe)) { throw "缺少构建产物：$MainExe" }
+if (-not (Test-Path -LiteralPath $LauncherExe)) { throw "缺少构建产物：$LauncherExe" }
+if (-not (Test-Path -LiteralPath $LlamaDir)) { throw "请用 -LlamaDir 指定包含 llama-server.exe 的 llama.cpp 运行目录" }
+if (-not (Test-Path -LiteralPath (Join-Path $LlamaDir "llama-server.exe"))) { throw "LlamaDir 中缺少 llama-server.exe：$LlamaDir" }
+if (-not $PythonZip -or -not (Test-Path -LiteralPath $PythonZip)) { throw "请用 -PythonZip 指定 python-embed-amd64.zip" }
 
 $Stage = Join-Path $OutputDir "stage"
-$Payload = Join-Path $Stage "payload"
-if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
-New-Item -ItemType Directory -Path $Payload -Force | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $Payload "app") -Force | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $Payload "runtime\llama\cpu") -Force | Out-Null
+if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
+New-Item -ItemType Directory -Path $Stage -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $Stage "app") -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $Stage "runtime\llama\cpu") -Force | Out-Null
 
 Write-Host "== 组装安装负载 =="
-Copy-Item $LauncherExe (Join-Path $Payload "ZSearch Studio.exe")
-Copy-Item $MainExe (Join-Path $Payload "app\zsearch.exe")
+Copy-Item -LiteralPath $LauncherExe -Destination (Join-Path $Stage "ZSearch Studio.exe") -Force
+Copy-Item -LiteralPath $MainExe -Destination (Join-Path $Stage "app\zsearch.exe") -Force
 foreach ($f in @("core", "vendor", "docs", "assets", "runtime\bootstrap.py", "README.md", "README_en.md", "LICENSE", "llms.txt")) {
     $src = Join-Path $Repo $f
-    if (-not (Test-Path $src)) { continue }
-    $dst = Join-Path $Payload $f
-    if ((Get-Item $src).PSIsContainer) {
-        Copy-Item $src $dst -Recurse -Exclude "__pycache__"
+    if (-not (Test-Path -LiteralPath $src)) { continue }
+    $dst = Join-Path $Stage $f
+    if ((Get-Item -LiteralPath $src).PSIsContainer) {
+        $parent = Split-Path -Parent $dst
+        if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+        Copy-Item -LiteralPath $src -Destination $dst -Recurse -Force
     } else {
-        if (-not (Test-Path (Split-Path -Parent $dst))) { New-Item -ItemType Directory -Path (Split-Path -Parent $dst) -Force | Out-Null }
-        Copy-Item $src $dst
+        $parent = Split-Path -Parent $dst
+        if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+        Copy-Item -LiteralPath $src -Destination $dst -Force
     }
 }
-Get-ChildItem $Payload -Recurse -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+Get-ChildItem -LiteralPath $Stage -Recurse -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+Get-ChildItem -LiteralPath $Stage -Recurse -File -Filter "*.pyc" -ErrorAction SilentlyContinue | Remove-Item -Force
 
 # Embedded Python
 $PyTmp = Join-Path $OutputDir "python-embed-tmp"
-if (Test-Path $PyTmp) { Remove-Item $PyTmp -Recurse -Force }
-Expand-Archive -Path $PythonZip -DestinationPath $PyTmp -Force
-$PyDst = Join-Path $Payload "runtime\python"
+if (Test-Path -LiteralPath $PyTmp) { Remove-Item -LiteralPath $PyTmp -Recurse -Force }
+Expand-Archive -LiteralPath $PythonZip -DestinationPath $PyTmp -Force
+$PyDst = Join-Path $Stage "runtime\python"
 New-Item -ItemType Directory -Path $PyDst -Force | Out-Null
-Copy-Item (Join-Path $PyTmp "*") $PyDst -Recurse -Force
-# Enable standard library path in embedded distribution
-$pth = Get-ChildItem $PyDst -Filter "python*._pth" | Select-Object -First 1
+Copy-Item -Path (Join-Path $PyTmp "*") -Destination $PyDst -Recurse -Force
+$pth = Get-ChildItem -LiteralPath $PyDst -Filter "python*._pth" | Select-Object -First 1
 if ($pth) {
-    $lines = Get-Content $pth.FullName
-    if ($lines -notcontains "import site") { Add-Content $pth.FullName "import site" }
+    $lines = Get-Content -LiteralPath $pth.FullName
+    if ($lines -notcontains "import site") { Add-Content -LiteralPath $pth.FullName "import site" }
 }
 
 # llama.cpp runtime (CPU always; Vulkan optional)
-Copy-Item (Join-Path $LlamaDir "*") (Join-Path $Payload "runtime\llama\cpu") -Recurse -Force
-if ($VulkanDir -and (Test-Path $VulkanDir) -and (Test-Path (Join-Path $VulkanDir "llama-server.exe"))) {
-    New-Item -ItemType Directory -Path (Join-Path $Payload "runtime\llama\vulkan") -Force | Out-Null
-    Copy-Item (Join-Path $VulkanDir "*") (Join-Path $Payload "runtime\llama\vulkan") -Recurse -Force
+Copy-Item -Path (Join-Path $LlamaDir "*") -Destination (Join-Path $Stage "runtime\llama\cpu") -Recurse -Force
+if ($VulkanDir -and (Test-Path -LiteralPath $VulkanDir) -and (Test-Path -LiteralPath (Join-Path $VulkanDir "llama-server.exe"))) {
+    New-Item -ItemType Directory -Path (Join-Path $Stage "runtime\llama\vulkan") -Force | Out-Null
+    Copy-Item -Path (Join-Path $VulkanDir "*") -Destination (Join-Path $Stage "runtime\llama\vulkan") -Recurse -Force
 }
 
-Copy-Item (Join-Path $Repo "installer\install.cmd") $Stage
-Copy-Item (Join-Path $Repo "installer\install.ps1") $Stage
-Copy-Item (Join-Path $Repo "installer\uninstall.ps1") $Stage
-Copy-Item (Join-Path $Repo "installer\sfx-config.txt") $Stage
-
-$Archive = Join-Path $OutputDir "ZSearchStudio-payload.7z"
-if (Test-Path $Archive) { Remove-Item $Archive -Force }
-Write-Host "== 压缩安装负载（7z -mx=$Compression）=="
-Push-Location $Stage
-try {
-    & $SevenZip a -t7z "-mx=$Compression" -mmt=on $Archive "install.cmd" "install.ps1" "uninstall.ps1" "payload" | Select-Object -Last 2
-    if ($LASTEXITCODE -ne 0) { throw "7z 压缩失败" }
-} finally { Pop-Location }
+$Iss = Join-Path $Repo "installer\ZSearchStudio.iss"
+Write-Host "== 调用 Inno Setup 生成安装程序 =="
+& $IsccExe ("/DStageDir=" + $Stage) ("/DOutputDir=" + $OutputDir) $Iss
+if ($LASTEXITCODE -ne 0) { throw "ISCC 生成安装程序失败（退出码 $LASTEXITCODE）" }
 
 $SetupExe = Join-Path $OutputDir ("ZSearchStudio-Setup-{0}.exe" -f $Version)
-if (Test-Path $SetupExe) { Remove-Item $SetupExe -Force }
-$ConfigFile = Join-Path $Stage "sfx-config.txt"
-$SfxUse = $Sfx
-$BrandIcon = Join-Path $Repo "assets\branding\zsearch-studio.ico"
-if ($Rcedit -and (Test-Path -LiteralPath $Rcedit) -and (Test-Path -LiteralPath $BrandIcon)) {
-    $SfxBranded = Join-Path $Stage "7zS-branded.sfx"
-    Copy-Item -LiteralPath $Sfx -Destination $SfxBranded -Force
-    & $Rcedit $SfxBranded --set-icon $BrandIcon --set-version-string "ProductName" "ZSearch Studio" --set-version-string "FileDescription" "ZSearch Studio Setup" --set-version-string "CompanyName" "Z-Studio" --set-file-version ("{0}.0" -f $Version) --set-product-version ("{0}.0" -f $Version) | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "rcedit 写入安装器图标失败（退出码 $LASTEXITCODE）" }
-    $SfxUse = $SfxBranded
-} else {
-    Write-Warning "未找到 rcedit，生成的安装包将使用 SFX 默认图标（用 -Rcedit 指定 rcedit-x64.exe）"
-}
-$outStream = [System.IO.File]::Create($SetupExe)
-try {
-    foreach ($part in @($SfxUse, $ConfigFile, $Archive)) {
-        $bytes = [System.IO.File]::ReadAllBytes($part)
-        $outStream.Write($bytes, 0, $bytes.Length)
-    }
-} finally { $outStream.Close() }
-if (-not (Test-Path $SetupExe)) { throw "生成安装程序失败" }
-$len = (Get-Item $SetupExe).Length
-Write-Host ("安装程序已生成：{0}（{1:N1} MB）" -f $SetupExe, ($len / 1MB))
+if (-not (Test-Path -LiteralPath $SetupExe)) { throw "未生成预期安装程序：$SetupExe" }
+$len = (Get-Item -LiteralPath $SetupExe).Length
+$sha = (Get-FileHash -LiteralPath $SetupExe -Algorithm SHA256).Hash
+Write-Host ("安装程序已生成：{0}（{1:N1} MB）" -f $SetupExe, ($len / 1MB))
+Write-Host ("SHA-256：{0}" -f $sha)

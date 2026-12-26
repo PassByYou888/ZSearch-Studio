@@ -214,7 +214,7 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 - 主程序产物 `bin\zsearch.exe`，启动器产物 `bin\zsearch-launcher.exe`。
 - 改动 `.lfm` 后需全量重建：`lazbuild --build-all src\zsearch.lpi`。
 - 源码位于 `src`，界面采用 `.lfm + .pas` 成对设计，见 [UI_DESIGN](UI_DESIGN.md)。
-- 安装包由 `tools/build_installer.ps1 -Version 1.3.0 -Rcedit <rcedit-x64.exe>` 生成 `ZSearchStudio-Setup-1.3.0.exe`，安装脚本写入卸载注册表项 `DisplayVersion=1.3.0`、`DisplayIcon`，并创建桌面/开始菜单/卸载与使用手册快捷方式；7z SFX 模块写入品牌图标与版本信息。
+- 安装包由 `tools/build_installer.ps1 -Version 1.4.0 -Iscc <ISCC.exe>` 调用 `installer/ZSearchStudio.iss` 生成 `ZSearchStudio-Setup-1.4.0.exe`；Inno Setup 自动写入卸载注册表项 `DisplayVersion=1.4.0`、`DisplayIcon`，并创建桌面/开始菜单/卸载与使用手册快捷方式。
 
 ## 11. 实跑验证记录（1.2.0）
 
@@ -246,7 +246,7 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 - **品牌图标**：`assets/branding/zsearch-studio.ico`（16/20/24/32/40/48/64/128/256）、`zsearch-studio-512.png`、`zsearch-studio-256.png`、`zsearch-studio-icon-sheet.png`，由 `tools/make_brand_assets.py` 纯代码绘制。
 - **宣传图**：`assets/branding/zsearch-studio-hero-1600x900.png`、`zsearch-studio-promo-1200x630.png`，由 `tools/make_brand_promo.py` 生成，截图来自真实界面。
 - **编译期图标与版本资源**：先运行 `powershell -ExecutionPolicy Bypass -File tools\build_resources.ps1` 生成 `src\zsearch.res` 与 `launcher\zsearch.launcher.res`；主程序 lpr 使用 `{$R 'zsearch.res'}`，启动器保留 `{$R *.res}` 并在 lpi 关闭自动清单（`UseWindowsManifest=False`、`UseXPManifest=False`）避免覆盖自有资源。
-- **安装包品牌化**：`tools/build_installer.ps1` 复制 `assets` 与 `docs` 进入 payload，并用 rcedit 给 SFX 副本写入 `zsearch-studio.ico`；`installer/install.ps1` 为桌面/开始菜单/卸载快捷方式设置 `IconLocation`，在注册表写入 `DisplayIcon`，并创建开始菜单「ZSearch Studio 使用手册」快捷方式指向 `docs\USER_MANUAL_zh.pdf`；`uninstall.ps1` 同步清理。
+- **安装包品牌化**：`installer/ZSearchStudio.iss` 通过 `SetupIconFile` / `UninstallDisplayIcon` 与 `[Icons]` 为安装程序、桌面/开始菜单/卸载与使用手册快捷方式统一设置品牌图标；Inno Setup 自动写入卸载注册表项并创建 `docs\USER_MANUAL_zh.pdf` 入口，不再使用 7z SFX 与 `rcedit`。
 - **使用手册**：`docs/USER_MANUAL_zh.pdf`（Edge 无头打印自 `docs/USER_MANUAL_zh.html`）与 `docs/USER_MANUAL_zh.md`，安装包内置。
 
 ## 1.3 Highlights
@@ -254,3 +254,12 @@ lazbuild --build-all launcher\zsearch.launcher.lpi
 - Ember & Slate dual themes shared with Z-AgentChat.
 - Top-bar `对话联动` button opens Z-AgentChat with `--prefill`; Z-AgentChat can call `zsearch.exe --cli` for automatic web search.
 - Public Release ships installer only (`ZSearchStudio-Setup-1.3.0.exe`), no portable archive.
+
+
+## 1.4.0 首启模型选择向导与统一安装器
+
+- **首启向导（Ember & Slate）**：`launcher/zsearch.launcherform.lfm/.pas` 改用 `TZSPanel` 卡片 + `TZSButton` 按钮并应用 `zsearch.theme` 浅色主题；提供三张模型配置卡片：`标准模式（文本 + 视觉）`、`仅文本模式`、`纯规则模式`，选择后才启动引导脚本。
+- **按配置自动下载**：`runtime/bootstrap.py` 新增 `--profile standard|text|none`；`none` 跳过模型下载/推理并把配置写为 `provider: "off"`，`text` 只下载并启动文本模型，`standard` 同时启动视觉模型。原 `--profile` 缺省为 `standard`，兼容旧调用。
+- **统一安装器**：`installer/ZSearchStudio.iss`（Inno Setup 7，AppId `2F6D6B4A-9C1E-4A73-B5D8-7E1C3A9F4B21`）与 Z-AgentChat `ZAgentChat.iss` 采用同一套现代向导、当前用户安装、品牌图标、快捷方式与卸载风格；`tools/build_installer.ps1` 改为组装 stage 后调用 `ISCC.exe`，不再打包 7z SFX。
+- **独立运行与兼容联动**：ZSearch Studio 继续保持独立安装与运行；Z-AgentChat 3.2 安装程序将 ZSearch 作为可选组件（完整安装默认勾选，轻量安装不内置），并继续自动发现外部独立安装的 ZSearch Studio，未找到时纯文字对话。
+- **验证（1.4.0）**：ZSearch Inno 安装包静默试装成功，卸载项 `DisplayVersion=1.4.0`、`DisplayIcon` 正确；已安装副本 `--selftest` / `--smoke` 退出码 0；`--profile none` 实测写入 `provider: "off"` 并跳过模型下载；Z-AgentChat 3.2 完整/轻量两种静默安装与 `--smoke` 119/119 均通过。

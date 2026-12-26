@@ -108,12 +108,14 @@ def save_json(path: Path, data: Any) -> None:
 
 class Bootstrap:
     def __init__(self, root: Path, state_dir: Path, *, check_only: bool = False,
-                 download_only: bool = False, quiet: bool = False) -> None:
+                 download_only: bool = False, quiet: bool = False,
+                 profile: str = "standard") -> None:
         self.root = root.resolve()
         self.state = state_dir.resolve()
         self.check_only = check_only
         self.download_only = download_only
         self.quiet = quiet
+        self.profile = profile if profile in ("standard", "text", "none") else "standard"
         self.logs = self.state / "logs"
         self.logs.mkdir(parents=True, exist_ok=True)
         self.log_path = self.logs / "bootstrap.log"
@@ -518,18 +520,19 @@ class Bootstrap:
 
     # ------------------------------------------------------------------ config
     def write_app_config(self, base_url: str, model: str,
-                         vision_base_url: str = "", vision_model: str = "") -> None:
+                         vision_base_url: str = "", vision_model: str = "",
+                         provider: str = "local") -> None:
         app_dir = self.root / "app"
         if not app_dir.exists():
             app_dir = self.root
         cfg_path = app_dir / "zsearch.config.json"
         cfg = load_json(cfg_path) or {}
         cfg.update({
-            "provider": "local",
+            "provider": provider,
             "local_base_url": base_url,
             "local_model": model,
-            "vision_base_url": vision_base_url or base_url,
-            "vision_model": vision_model or VISION_MODEL_ALIAS,
+            "vision_base_url": vision_base_url,
+            "vision_model": vision_model,
             "deepseek_base_url": cfg.get("deepseek_base_url", "https://api.deepseek.com/v1"),
             "deepseek_model": cfg.get("deepseek_model", "deepseek-chat"),
             "deepseek_api_key": cfg.get("deepseek_api_key", ""),
@@ -561,8 +564,51 @@ class Bootstrap:
         if self.download_only and self.check_only:
             emit(100, "检查完成")
             return 0
+        if self.profile == "none":
+            emit(40, "纯规则模式：跳过本地模型下载与推理服务")
+            emit(92, "写入 ZSearch Studio 纯规则配置")
+            self.write_app_config("", "", "", "", "off")
+            self.result.update({
+                "profile": "none",
+                "provider": "off",
+                "llm_base_url": "",
+                "llm_model": "",
+                "llm_running": False,
+                "vision_base_url": "",
+                "vision_model": "",
+                "vision_running": False,
+                "vision_error": "",
+            })
+            save_json(self.state / "state.json", self.result)
+            mode = "CHECK" if self.check_only else "READY"
+            emit(100, f"{mode} 本地搜索环境已就绪 · 纯规则模式（可随时在设置中切换模型）")
+            return 0
         emit(18, "检查本地文本模型")
         model_path = self.ensure_model(confirmed=True)
+        if self.profile == "text":
+            emit(80, "准备本地文本推理服务")
+            llm = self.start_llm(model_path)
+            base_url = f"http://127.0.0.1:{llm['port']}/v1"
+            emit(94, "写入 ZSearch Studio 文本模型配置")
+            self.write_app_config(base_url, str(llm.get("model") or MODEL_ALIAS),
+                                  "", "", "local")
+            self.result.update({
+                "profile": "text",
+                "provider": "local",
+                "model_path": str(model_path),
+                "llm_base_url": base_url,
+                "llm_model": str(llm.get("model") or MODEL_ALIAS),
+                "llm_port": llm["port"],
+                "llm_running": bool(llm.get("running", True)),
+                "vision_base_url": "",
+                "vision_model": "",
+                "vision_running": False,
+                "vision_error": "",
+            })
+            save_json(self.state / "state.json", self.result)
+            mode = "CHECK" if self.check_only else "READY"
+            emit(100, f"{mode} 本地搜索环境已就绪 · {base_url} · {self.result['llm_model']} · 仅文本模型（AI 找图需在设置中配置视觉模型）")
+            return 0
         emit(56, "检查本地视觉模型（AI 找图）")
         vision_model_path, vision_mmproj_path = self.ensure_vision(confirmed=True)
         emit(88, "准备本地推理服务")
@@ -579,8 +625,10 @@ class Bootstrap:
         vision_model = str(vision.get("model") or VISION_MODEL_ALIAS)
         emit(94, "写入 ZSearch Studio 本地模型配置")
         self.write_app_config(base_url, str(llm.get("model") or MODEL_ALIAS),
-                              vision_base_url, vision_model)
+                              vision_base_url, vision_model, "local")
         self.result.update({
+            "profile": "standard",
+            "provider": "local",
             "model_path": str(model_path),
             "llm_base_url": base_url,
             "llm_model": str(llm.get("model") or MODEL_ALIAS),
@@ -612,11 +660,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--check", action="store_true", help="只检查不下载不启动")
     parser.add_argument("--download-only", action="store_true", help="只部署与下载模型，不启动推理")
     parser.add_argument("--quiet", action="store_true", help="不输出 LOG 行")
+    parser.add_argument("--profile", default="standard", choices=["standard", "text", "none"],
+                        help="模型配置：standard=文本+视觉，text=仅文本，none=纯规则模式")
     args = parser.parse_args(argv)
     root = Path(args.root) if args.root else default_root()
     state = Path(args.state_dir) if args.state_dir else Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ZSearchStudio"
     try:
-        boot = Bootstrap(root, state, check_only=args.check, download_only=args.download_only, quiet=args.quiet)
+        boot = Bootstrap(root, state, check_only=args.check, download_only=args.download_only,
+                         quiet=args.quiet, profile=args.profile)
         return boot.run()
     except Exception as exc:  # noqa: BLE001
         emit(100, f"ERROR {exc}")

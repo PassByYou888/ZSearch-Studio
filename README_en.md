@@ -1,17 +1,24 @@
-# ZSearch Studio 1.3.0
+# ZSearch Studio 1.4.0
 > Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI with Ember & Slate themes, 14 self-built search plugins, an Agent that autonomously plans sources and queries, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
+**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI with Ember & Slate themes, a first-run wizard that lets you pick and auto-download a local model profile, 14 self-built search plugins, an Agent that autonomously plans sources and queries, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
 
 ## What this repository is for
 
-## Highlights in 1.3
+## Highlights in 1.4
 
-- **Two-way integration with Z-AgentChat**: the top bar adds a "对话联动" button that opens Z-AgentChat with the current query as `--prefill`. Z-AgentChat 3.1's "联网·自动 / 总是 / 关闭" chip decides whether a message needs the web; when it does, it calls this app's local CLI, engine pool, crawler and feedback filter, then injects numbered sources and a "已联网搜索 · N 条来源" badge back into the answer. Clicking the badge reopens ZSearch Studio with the query.
+- **Redesigned first-run wizard (Ember & Slate)**: the launcher no longer silently downloads both models. You first choose **Standard (text + vision, ~7 GB)**, **Text only (~4 GB)** or **Rules only (zero download, instant start)**; the launcher then deploys the bundled Z-AgentHub runtime, downloads only what your choice needs, starts local inference and opens the app. Rules-only writes `provider: "off"` and can be switched to a local model later in Settings.
+- **Installer aligned with Z-AgentChat**: now uses the same Inno Setup 7 modern wizard style (per-user install, no admin, brand icon, Start Menu / Desktop / manual shortcuts, standard uninstall entry) instead of 7z SFX scripts.
+- **Still a standalone project**: ZSearch Studio runs independently of Z-AgentChat while keeping the "对话联动" button and `--prefill` bridge; Z-AgentChat 3.2 also auto-discovers a separately installed ZSearch Studio.
+- **Installer-only release**: `ZSearchStudio-Setup-1.4.0.exe` is the Windows x64 standalone installer. Public Releases publish the installer only, with no portable archive.
+
+### Delivered in 1.3
+
+- **Two-way integration with Z-AgentChat**: the top bar adds a "对话联动" button that opens Z-AgentChat with the current query as `--prefill`. Z-AgentChat 3.2's "联网·自动 / 总是 / 关闭" chip decides whether a message needs the web; when it does, it calls this app's local CLI, engine pool, crawler and feedback filter, then injects numbered sources and a "已联网搜索 · N 条来源" badge back into the answer. Clicking the badge reopens ZSearch Studio with the query.
 - **Unified Ember & Slate light/dark themes**: ZSearch Studio and Z-AgentChat now share the ember-orange palette on warm paper / warm black surfaces, with the main window, result cards, detail pane and settings form redrawn as `.lfm + .pas` pairs.
-- **Installer-only release**: `ZSearchStudio-Setup-1.3.0.exe` is still a Windows x64 7z SFX installer with the bundled Z-AgentHub runtime and local model bootstrap. Public Releases publish the installer only, with no portable archive.
 
-- **Brand icon and bundled manual (1.3.0)**: code-drawn standalone icon set (multi-size `.ico` 16–256 + 512 PNG) embedded into the main and launcher executables at compile time; Start Menu, Desktop, uninstall entry and Apps & Features all show the brand icon; the installer bundles `docs\USER_MANUAL_zh.pdf`, promo images in `assets\branding\`, and a Start Menu manual shortcut.
+
+- **Brand icon and bundled manual**: code-drawn standalone icon set (multi-size `.ico` 16–256 + 512 PNG) embedded into the main and launcher executables at compile time; Start Menu, Desktop, uninstall entry and Apps & Features all show the brand icon; the installer bundles `docs\USER_MANUAL_zh.pdf`, promo images in `assets\branding\`, and a Start Menu manual shortcut.
 - **Agent auto search (1.2 headline)**: type what you want and leave "Agent 自动规划" checked; a local or DeepSeek model acts as the Agent — it detects the intent and expected result types, picks which plugins to query, writes the query variants, reviews coverage after round one, runs supplementary retrieval when needed, fetches pages, filters, and composes a cited answer.
 - **Diverse result shapes**: every result is classified as document, file, plain text, URL, list, image, video, magnet, code, paper or web page (11 types). Cards and detail show a content-type badge and a viewing hint; the toolbar filter can narrow by type; the answer is organized appropriately (named list with links, checklist, conclusion), keeping `[n]` citations.
 - **Deep retrieval that takes another route when the first attempt fails**: the desktop app bundles 14 self-built plugins — Bing, 360, Quark, Baidu, DuckDuckGo (optional), GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents, magnet meta, Baidu Images, Bing Images and Baidu Shitu (reverse image search). It supports site-scoped deep search, query rewriting and multiple variants.
@@ -19,7 +26,7 @@
 - **AI image search / reverse image lookup**: pick or attach a photo; the local vision model (default `qwen3-vl-4b-instruct`) decomposes it into summary, subject, scene, in-image text, style clues, keywords and several search queries. The tool then auto-selects image plugins, recalls web/image/reverse-image results in parallel, caches thumbnails for inline preview in the detail pane, and produces a cited AI answer.
 - **Search-while-crawling + feedback filter loop**: parallel recall, concurrent page fetching, BM25 and optional vector rerank, then intent classification, term coverage, include/exclude words, minimum score, optional AI re-judging and useful/irrelevant feedback learning, with output kinds info, document, file, movie, video and software.
 - **Redesigned UI following the upgraded Z-Studio 2.12 visual system**: semantic color palette, sidebar + card layout, custom-drawn rounded cards and buttons, light/dark themes, and a four-card settings window (text model, vision model, search & crawl, engine credentials), all maintained as `.lfm` + `.pas` pairs.
-- **Installer and source in one repo**: Windows 7z SFX installer unpacks per-user without admin rights; the Lazarus launcher deploys Z-AgentHub, downloads/checks the local text and vision models, starts local inference, then opens the app.
+- **Installer and source in one repo**: Windows Inno Setup 7 installer installs per-user without admin rights; the Lazarus first-run wizard offers three model profiles, deploys Z-AgentHub, downloads the selected models, starts local inference, then opens the app.
 - **Portable and hackable**: the desktop app only depends on Lazarus LCL; `core/` uses only the Python standard library; Z-AgentHub is pinned under `vendor/z-agenthub/`.
 
 ### Typical uses
@@ -33,12 +40,12 @@
 
 ```text
 src/                  Lazarus/FPC desktop app (.lfm + .pas pairs; vision + custom controls units)
-launcher/             Lazarus/FPC first-run launcher (bootstrap progress, model download, start app)
+launcher/             Lazarus/FPC first-run wizard (model profile choice, download progress, start app)
 core/                 Python stdlib search kernel, 11 text plugins and CLI (search_cli.py)
-runtime/bootstrap.py  Local environment bootstrap: Z-AgentHub, text/vision models, inference, config
+runtime/bootstrap.py  Local bootstrap: Z-AgentHub, profile-based model download, inference, config
 vendor/z-agenthub/    Bundled Z-AgentHub runtime snapshot (search subsystem removed)
-installer/            Installer scripts and 7z SFX config
-tools/                Build scripts: compile, stage payload, generate installer
+installer/            Inno Setup 7 script (ZSearchStudio.iss) and icon assets
+tools/                Build scripts: compile, icon/version resources, stage payload, invoke ISCC
 docs/                 User guide, UI design, search guide and real screenshots
 src/zsearch.lpi       Main project; launcher/zsearch.launcher.lpi is the launcher project
 ```
@@ -98,7 +105,7 @@ The desktop executable also accepts headless flags: `--cli --query="..." --provi
 
 ## Status & boundaries
 
-- Verified 1.3.0 on Windows x64: compile-time icon/version resources, installer SFX icon, shortcut icons and registry `DisplayIcon`, bundled PDF manual and promo assets; the 1.2.0 records below still apply (48/48 selftest, 33/33 smoke, live local-model Agent and AI image search). Originally verified 1.2.0 on Windows x64 with Lazarus 4.8 / FPC 3.2.2: full build, `--selftest` 48/48 PASS, `--smoke` 33/33 PASS; live local-model Agent search (`qwen3-4b-instruct-2507`) planned GitHub/Stack Overflow/Baidu/360 sources, reviewed missing document coverage, ran a supplementary step and returned code/document/web items with a cited answer; live UI Agent run for a 2024 sci-fi 4K magnet request scheduled LimeTorrents/magnet meta, auto-planned a follow-up, and rendered type filters and viewing hints. The 1.1 local vision AI image search record (about 3 s analysis, about 13 s end-to-end) still applies.
+- Verified 1.4.0 on Windows x64: `ZSearchStudio-Setup-1.4.0.exe` (Inno Setup 7) silent install succeeded with uninstall registry `DisplayName=ZSearch Studio`, `DisplayVersion=1.4.0` and `DisplayIcon` pointing to the brand icon; installed copy `--selftest` and `--smoke` both exit 0; rules-only bootstrap wrote `provider: "off"` and skipped model downloads; first-run Ember & Slate wizard screenshot reviewed. The 1.2.0 offline records (48/48 selftest, 33/33 smoke, live local-model Agent and AI image search) still apply; built on Windows x64 with Lazarus 4.8 / FPC 3.2.2; the 1.1 local vision AI image search record (about 3 s analysis, about 13 s end-to-end) still applies.
 - Cross-platform: written in Lazarus/FPC but only tested on Windows x64; Linux/macOS untested.
 - Baidu web and some magnet mirrors may hit verification walls; a failing engine is logged without blocking others.
 - Answer quality depends on the chosen local model and RAM/VRAM; GPU acceleration requires a llama.cpp build with Vulkan/CUDA, while the installer ships the CPU build by default.
@@ -109,7 +116,7 @@ The desktop executable also accepts headless flags: `--cli --query="..." --provi
 - Manual: Chinese PDF [docs/USER_MANUAL_zh.pdf](docs/USER_MANUAL_zh.pdf) · editable HTML [docs/USER_MANUAL_zh.html](docs/USER_MANUAL_zh.html) · Markdown [docs/USER_MANUAL_zh.md](docs/USER_MANUAL_zh.md)
 - Brand icons are drawn purely in code by `tools/make_brand_assets.py` (Pillow + numpy, no AI image model): `assets/branding/zsearch-studio.ico`, `zsearch-studio-512.png`, `zsearch-studio-256.png` and an icon size sheet.
 - Compile-time embedding: `tools/build_resources.ps1` runs `windres` to build `src/zsearch.res` (icon + VERSIONINFO) and `launcher/zsearch.launcher.res` (icon + manifest + VERSIONINFO), linked into the executables via `{$R}`.
-- Installer branding: `tools/build_installer.ps1 -Rcedit <rcedit-x64.exe>` stamps the icon/version info onto the 7z SFX module; `installer/install.ps1` sets shortcut icons and registry `DisplayIcon` and adds a Start Menu manual shortcut.
+- Installer branding: `installer/ZSearchStudio.iss` sets the brand icon through `SetupIconFile` / `UninstallDisplayIcon` and `[Icons]` for the installer, Start Menu, Desktop, manual and uninstall entry; Inno Setup writes the standard uninstall registry entry, with no 7z SFX or `rcedit` step.
 - Promo images: `assets/branding/zsearch-studio-hero-1600x900.png`, `assets/branding/zsearch-studio-promo-1200x630.png`.
 
 ## Screenshots

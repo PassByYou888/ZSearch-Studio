@@ -1,4 +1,4 @@
-# ZSearch Studio 使用手册（1.3.0）
+# ZSearch Studio 使用手册（1.4.0）
 
 > 完整图文版：打开 `docs/USER_MANUAL_zh.pdf` 或 `docs/USER_MANUAL_zh.html`。安装后可从开始菜单「ZSearch Studio 使用手册」直接打开 PDF。
 >
@@ -19,16 +19,19 @@
 
 ## 2. 安装与首次启动
 
-1. 运行 `ZSearchStudio-Setup-1.3.0.exe`（默认安装到 `%LOCALAPPDATA%\Programs\ZSearch Studio`，无需管理员权限）。
-2. 桌面 / 开始菜单的「ZSearch Studio」、开始菜单「ZSearch Studio 使用手册」、开始菜单「卸载 ZSearch Studio」以及「应用和功能」中的卸载项，均显示统一的青绿色放大镜 + AI 星芒图标；版本登记为 `1.3.0`。
-3. 首次启动由启动器部署内置 Z-AgentHub 运行环境，检查/下载本地文本模型（约 4.0 GB）与视觉模型（约 2.5 GB + 0.8 GB 投影文件，支持断点续传），启动本地推理服务并写入配置。
-4. 就绪后自动进入主界面。首次启动需要网络，之后本地推理可离线；搜索引擎与抓取本身仍需联网。
+1. 运行 `ZSearchStudio-Setup-1.4.0.exe`（Inno Setup 7 向导，默认安装到 `%LOCALAPPDATA%\Programs\ZSearch Studio`，无需管理员权限）。
+2. 桌面 / 开始菜单的「ZSearch Studio」、开始菜单「ZSearch Studio 使用手册」、开始菜单「卸载 ZSearch Studio」以及「应用和功能」中的卸载项，均显示统一的青绿色放大镜 + AI 星芒图标；版本登记为 `1.4.0`。
+3. 首次启动打开 Ember & Slate 启动向导，先选择模型配置，再点击「开始并进入 ZSearch」：
+   - **标准模式（文本 + 视觉，推荐）**：下载 Qwen3-4B 文本模型（约 4.0 GB）与 Qwen3-VL 视觉模型（约 2.5 GB + 0.8 GB 投影文件），启用完整 AI 搜索、Agent 自动规划与 AI 找图；
+   - **仅文本模式**：只下载文本模型（约 4.0 GB），AI 找图可稍后在设置中补配视觉模型；
+   - **纯规则模式**：零下载、立即进入，使用内置规则规划与 14 个搜索插件，可随时到设置里切换为本地模型。
+4. 启动向导按所选配置部署内置 Z-AgentHub 运行环境、下载对应模型（支持断点续传）、启动本地推理服务并写入 `app\zsearch.config.json`，就绪后自动打开主界面。首次下载需要网络，之后本地推理可离线；搜索引擎与抓取本身仍需联网。
 
 安装目录包含 `app\`、`docs\`（含本手册 PDF）、`assets\branding\`（图标与宣传图）、`runtime\`、`vendor\z-agenthub\`；应用数据位于 `%LOCALAPPDATA%\ZSearchStudio`。
 
-## 2.1 对话联动（1.3）
+## 2.1 对话联动（Z-AgentChat 3.2 兼容）
 
-- 在 ZSearch Studio 输入需求后点击顶栏「对话联动」，会打开 Z-AgentChat 并把当前输入作为 `--prefill` 带入输入框（不会自动发送，按 Enter 发送）。
+- 在 ZSearch Studio 输入需求后点击顶栏「对话联动」，会打开 Z-AgentChat 并把当前输入作为 `--prefill` 带入输入框（不会自动发送，按 Enter 发送）。ZSearch Studio 独立运行，不依赖 Z-AgentChat；没有安装 ZSearch Studio 时，Z-AgentChat 直接进行纯文字对话。ZSearch Studio 独立运行，不依赖 Z-AgentChat；没有安装 ZSearch Studio 时，Z-AgentChat 直接进行纯文字对话。
 - Z-AgentChat 顶栏的「联网·自动 / 总是 / 关闭」胶囊控制搜索：自动模式由对话模型判断是否需要联网；需要时后台调用本机 `zsearch.exe --cli`，按当前问题规划多引擎检索、抓取和过滤，回答卡片显示「已联网搜索 · N 条来源」徽标与 `[1][2]` 引用。
 - 点击回答卡片上的搜索徽标，会反向打开 ZSearch Studio 并带入当前检索词，方便继续深挖。
 - Z-AgentChat 的「设置 → ZSearch 联动…」可配置 ZSearch 可执行文件路径、联网模式、引擎覆盖与超时；命令面板 `Ctrl K` 也提供「ZSearch 联动设置…」「打开 ZSearch Studio」。
@@ -87,18 +90,18 @@
 
 ## 8. 常见问题
 
-- **首次启动一直在下载模型**：确认网络可用；模型支持断点续传；可用环境变量 `ZSEARCH_MODEL_PATH` / `ZSEARCH_VISION_MODEL_PATH` / `ZSEARCH_VISION_MMPROJ_PATH` 复用已有模型。
+- **首次启动一直在下载模型**：确认网络可用；模型支持断点续传；只想立即使用可在启动向导选「纯规则模式」，或用环境变量 `ZSEARCH_MODEL_PATH` / `ZSEARCH_VISION_MODEL_PATH` / `ZSEARCH_VISION_MMPROJ_PATH` 复用已有模型。
 - **本地模型未连接**：确认 llama-server / LM Studio 正在监听 `127.0.0.1:1234`，在设置中「测试计算源」；模型不可用时会自动降级规则模式。
 - **某个引擎无结果**：查看「运行日志」；百度网页与部分磁力镜像可能受网络与安全验证影响，单引擎失败不影响其他引擎。
 - **关键词被搜索引擎拒绝**：保持 Agent 自动规划让本地模型改写；尝试站点定向、英文术语或垂直来源。
 - **AI 找图无识别**：在设置中「测试视觉」，确认模型名与地址；首次加载需数秒，稍后点「重新识图」。
-- **卸载**：开始菜单「卸载 ZSearch Studio」或 Windows「应用和功能」；`uninstall.ps1 -PurgeData` 可清理应用数据。
+- **卸载**：开始菜单「卸载 ZSearch Studio」或 Windows「应用和功能」；卸载程序会移除应用与运行环境，已下载模型与应用数据位于 `%LOCALAPPDATA%\ZSearchStudio`，如需彻底清理可手动删除该目录。
 
 ## 9. 命令行与构建
 
 ```powershell
-zsearch.exe --selftest --out=selftest.txt
-zsearch.exe --smoke --out=smoke.json --shotdir=shots
+zsearch.exe --selftest
+zsearch.exe --smoke
 zsearch.exe --cli --query="开源 AI 搜索工具" --provider=local --out=result.json
 zsearch.exe --auto-image=photo.jpg --shot=find.bmp --tab=detail
 
@@ -106,10 +109,10 @@ zsearch.exe --auto-image=photo.jpg --shot=find.bmp --tab=detail
 powershell -ExecutionPolicy Bypass -File tools\build_resources.ps1
 lazbuild --build-all src\zsearch.lpi
 lazbuild --build-all launcher\zsearch.launcher.lpi
-powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 -Version 1.3.0 -PythonZip <zip> -LlamaDir <dir> -Rcedit <rcedit-x64.exe>
+powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1 -Version 1.4.0 -PythonZip <zip> -LlamaDir <dir> -Iscc "ISCC.exe"
 ```
 
 - 仓库：<https://github.com/PassByYou888/ZSearch-Studio> / <https://gitee.com/passbyyou888/ZSearch-Studio>
 - 项目页：<https://zpascal.net/project.html?id=zsearch-studio>
 - 许可证：MIT
-- 版本：1.3.0（品牌图标、安装器品牌化、使用手册与宣传物料）
+- 版本：1.4.0（Ember & Slate 首启模型选择向导、Inno Setup 统一安装器、与 Z-AgentChat 3.2 联动兼容）

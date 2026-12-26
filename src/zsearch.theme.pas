@@ -1,7 +1,7 @@
 unit ZSearch.Theme;
 
-{ Semantic light / dark palette for ZSearch Studio 1.3 (Ember & Slate visual language,
-  shared with Z-AgentChat 3.1). Single source of truth for color tokens; no bare colors
+{ Semantic light / dark palette for ZSearch Studio 1.4 (Ember & Slate visual language,
+  shared with Z-AgentChat 3.2). Single source of truth for color tokens; no bare colors
   should be scattered in forms. All visible controls live in .lfm files; this unit only
   applies colors. }
 

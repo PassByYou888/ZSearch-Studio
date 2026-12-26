@@ -342,7 +342,7 @@ object MainForm: TSearchMainForm
       Width = 216
       Height = 18
       Anchors = [akLeft, akBottom]
-      Caption = 'ZSearch Studio 1.3.0 · 开源 MIT'
+      Caption = 'ZSearch Studio 1.4.0 · 开源 MIT'
       Font.Height = -12
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False

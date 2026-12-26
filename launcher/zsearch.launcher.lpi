@@ -22,7 +22,7 @@
                     </Target>
                     <SearchPaths>
                         <IncludeFiles Value="$(ProjOutDir)"/>
-                        <OtherUnitFiles Value="."/>
+                        <OtherUnitFiles Value=".;..\src"/>
                         <UnitOutputDirectory Value="build"/>
                     </SearchPaths>
                     <CodeGeneration>
@@ -77,7 +77,7 @@
         </Target>
         <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
-            <OtherUnitFiles Value="."/>
+            <OtherUnitFiles Value=".;..\src"/>
             <UnitOutputDirectory Value="build"/>
         </SearchPaths>
         <CodeGeneration>
