@@ -1,6 +1,6 @@
 unit ZSearch.Theme;
 
-{ Semantic light / dark palette for ZSearch Studio 1.4 (Ember & Slate visual language,
+{ Semantic light / dark palette for ZSearch Studio 1.4 (Flux Workbench visual language,
   shared with Z-AgentChat 3.2). Single source of truth for color tokens; no bare colors
   should be scattered in forms. All visible controls live in .lfm files; this unit only
   applies colors. }
@@ -144,73 +144,73 @@ begin
   GZSPalette.Light := ALight;
   if ALight then
   begin
-    // "Ember & Slate" light: warm parchment and charcoal rail values shared with Z-AgentChat.
-    GZSPalette.Bg := RGB(247, 244, 238);
+    // "Flux Workbench" light: cool mist canvas, midnight rail, indigo action.
+    GZSPalette.Bg := RGB(243, 245, 251);
     GZSPalette.Surface := RGB(255, 255, 255);
-    GZSPalette.SurfaceAlt := RGB(241, 236, 227);
-    GZSPalette.SurfaceHover := RGB(236, 229, 218);
-    GZSPalette.Header := RGB(251, 249, 244);
-    GZSPalette.SidebarBg := RGB(241, 236, 227);
-    GZSPalette.StatusBg := RGB(249, 246, 241);
-    GZSPalette.Border := RGB(222, 214, 201);
-    GZSPalette.BorderStrong := RGB(184, 172, 156);
-    GZSPalette.GridLine := RGB(236, 229, 218);
-    GZSPalette.Text := RGB(33, 28, 24);
-    GZSPalette.Muted := RGB(104, 95, 85);
-    GZSPalette.Subtle := RGB(137, 126, 114);
-    GZSPalette.StatusText := RGB(104, 95, 85);
-    GZSPalette.Accent := RGB(194, 65, 12);
-    GZSPalette.AccentHover := RGB(168, 56, 9);
-    GZSPalette.AccentSoft := RGB(251, 234, 223);
+    GZSPalette.SurfaceAlt := RGB(241, 244, 250);
+    GZSPalette.SurfaceHover := RGB(234, 239, 247);
+    GZSPalette.Header := RGB(255, 255, 255);
+    GZSPalette.SidebarBg := RGB(241, 244, 250);
+    GZSPalette.StatusBg := RGB(255, 255, 255);
+    GZSPalette.Border := RGB(220, 227, 239);
+    GZSPalette.BorderStrong := RGB(180, 192, 208);
+    GZSPalette.GridLine := RGB(226, 232, 240);
+    GZSPalette.Text := RGB(15, 23, 42);
+    GZSPalette.Muted := RGB(92, 107, 130);
+    GZSPalette.Subtle := RGB(100, 116, 139);
+    GZSPalette.StatusText := RGB(51, 65, 85);
+    GZSPalette.Accent := RGB(67, 56, 202);
+    GZSPalette.AccentHover := RGB(55, 48, 163);
+    GZSPalette.AccentSoft := RGB(238, 242, 255);
     GZSPalette.AccentText := RGB(255, 255, 255);
-    GZSPalette.Success := RGB(31, 122, 77);
-    GZSPalette.Warning := RGB(154, 103, 0);
-    GZSPalette.Danger := RGB(180, 35, 24);
-    GZSPalette.RowMatchBg := RGB(251, 240, 231);
-    GZSPalette.RowMatchText := RGB(178, 60, 13);
-    GZSPalette.RowBlockBg := RGB(241, 236, 227);
-    GZSPalette.RowBlockText := RGB(137, 126, 114);
-    GZSPalette.SelectionBg := RGB(246, 225, 211);
-    GZSPalette.CardSelectedBg := RGB(253, 243, 235);
-    GZSPalette.CardSelectedBorder := RGB(194, 65, 12);
-    GZSPalette.BadgeBg := RGB(239, 232, 223);
-    GZSPalette.BadgeText := RGB(104, 95, 85);
+    GZSPalette.Success := RGB(21, 128, 61);
+    GZSPalette.Warning := RGB(180, 83, 9);
+    GZSPalette.Danger := RGB(190, 18, 60);
+    GZSPalette.RowMatchBg := RGB(238, 242, 255);
+    GZSPalette.RowMatchText := RGB(55, 48, 163);
+    GZSPalette.RowBlockBg := RGB(244, 246, 251);
+    GZSPalette.RowBlockText := RGB(100, 116, 139);
+    GZSPalette.SelectionBg := RGB(224, 231, 255);
+    GZSPalette.CardSelectedBg := RGB(238, 242, 255);
+    GZSPalette.CardSelectedBorder := RGB(67, 56, 202);
+    GZSPalette.BadgeBg := RGB(241, 244, 250);
+    GZSPalette.BadgeText := RGB(92, 107, 130);
     GZSPalette.InputBg := RGB(255, 255, 255);
   end
   else
   begin
-    // "Ember & Slate" dark: warm obsidian surfaces with ember light, matching Z-AgentChat.
-    GZSPalette.Bg := RGB(18, 16, 14);
-    GZSPalette.Surface := RGB(28, 25, 22);
-    GZSPalette.SurfaceAlt := RGB(21, 18, 15);
-    GZSPalette.SurfaceHover := RGB(36, 32, 27);
-    GZSPalette.Header := RGB(23, 20, 17);
-    GZSPalette.SidebarBg := RGB(21, 18, 15);
-    GZSPalette.StatusBg := RGB(14, 12, 11);
-    GZSPalette.Border := RGB(50, 43, 37);
-    GZSPalette.BorderStrong := RGB(90, 81, 71);
-    GZSPalette.GridLine := RGB(40, 35, 30);
-    GZSPalette.Text := RGB(244, 238, 230);
-    GZSPalette.Muted := RGB(182, 171, 160);
-    GZSPalette.Subtle := RGB(143, 131, 119);
-    GZSPalette.StatusText := RGB(182, 171, 160);
-    GZSPalette.Accent := RGB(255, 138, 91);
-    GZSPalette.AccentHover := RGB(255, 156, 116);
-    GZSPalette.AccentSoft := RGB(51, 35, 26);
-    GZSPalette.AccentText := RGB(31, 14, 7);
-    GZSPalette.Success := RGB(88, 192, 140);
-    GZSPalette.Warning := RGB(226, 172, 85);
-    GZSPalette.Danger := RGB(240, 119, 103);
-    GZSPalette.RowMatchBg := RGB(42, 32, 26);
-    GZSPalette.RowMatchText := RGB(255, 175, 140);
-    GZSPalette.RowBlockBg := RGB(24, 21, 18);
-    GZSPalette.RowBlockText := RGB(143, 131, 119);
-    GZSPalette.SelectionBg := RGB(51, 36, 26);
-    GZSPalette.CardSelectedBg := RGB(44, 32, 24);
-    GZSPalette.CardSelectedBorder := RGB(255, 138, 91);
-    GZSPalette.BadgeBg := RGB(31, 27, 24);
-    GZSPalette.BadgeText := RGB(182, 171, 160);
-    GZSPalette.InputBg := RGB(23, 20, 17);
+    // "Flux Workbench" dark: midnight blue surfaces with indigo light.
+    GZSPalette.Bg := RGB(11, 17, 32);
+    GZSPalette.Surface := RGB(17, 26, 46);
+    GZSPalette.SurfaceAlt := RGB(14, 23, 42);
+    GZSPalette.SurfaceHover := RGB(23, 35, 60);
+    GZSPalette.Header := RGB(14, 23, 42);
+    GZSPalette.SidebarBg := RGB(14, 23, 42);
+    GZSPalette.StatusBg := RGB(14, 23, 42);
+    GZSPalette.Border := RGB(42, 58, 85);
+    GZSPalette.BorderStrong := RGB(71, 85, 105);
+    GZSPalette.GridLine := RGB(31, 44, 69);
+    GZSPalette.Text := RGB(230, 238, 249);
+    GZSPalette.Muted := RGB(148, 163, 184);
+    GZSPalette.Subtle := RGB(124, 141, 165);
+    GZSPalette.StatusText := RGB(203, 213, 225);
+    GZSPalette.Accent := RGB(129, 140, 248);
+    GZSPalette.AccentHover := RGB(165, 180, 252);
+    GZSPalette.AccentSoft := RGB(30, 42, 79);
+    GZSPalette.AccentText := RGB(11, 17, 32);
+    GZSPalette.Success := RGB(52, 211, 153);
+    GZSPalette.Warning := RGB(251, 191, 36);
+    GZSPalette.Danger := RGB(251, 113, 133);
+    GZSPalette.RowMatchBg := RGB(23, 37, 84);
+    GZSPalette.RowMatchText := RGB(199, 210, 254);
+    GZSPalette.RowBlockBg := RGB(21, 30, 51);
+    GZSPalette.RowBlockText := RGB(124, 141, 165);
+    GZSPalette.SelectionBg := RGB(30, 44, 86);
+    GZSPalette.CardSelectedBg := RGB(23, 35, 60);
+    GZSPalette.CardSelectedBorder := RGB(129, 140, 248);
+    GZSPalette.BadgeBg := RGB(23, 35, 60);
+    GZSPalette.BadgeText := RGB(148, 163, 184);
+    GZSPalette.InputBg := RGB(14, 23, 42);
   end;
 end;
 

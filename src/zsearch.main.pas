@@ -1,6 +1,6 @@
 unit ZSearch.Main;
 
-{ ZSearch Studio 1.4 main window (Ember & Slate UI, shared with Z-AgentChat 3.2):
+{ ZSearch Studio 1.4 main window (Flux Workbench UI, shared with Z-AgentChat / Z-Studio 2.15):
   left plugin/history sidebar, hero search bar, AI image search card, owner-drawn
   result cards, right answer/detail/log panel, and a Chat bridge that hands the
   current query to Z-AgentChat for a full LLM conversation with web search.
@@ -795,7 +795,7 @@ begin
     'Agent 会自动决定搜索哪些来源、怎样改写检索式、抓取哪些页面，并按文档、文件、列表等形态整理。' + #13#10 +
     '也可以点击「AI 找图」上传一张照片，让本地视觉模型拆解后再搜索。');
   BootLog('FormCreate grid ok');
-  MemoAnswer.Text := '欢迎使用 ZSearch Studio 1.5.0（Ember & Slate 界面）。' + #13#10#13#10 +
+  MemoAnswer.Text := '欢迎使用 ZSearch Studio 1.5.0（Flux Workbench 界面）。' + #13#10#13#10 +
     'Agent 搜索：你只需在输入条里说出要什么，Agent 会自动选择搜索来源与检索式，' +
     '边搜边爬、过滤噪音，再按你要的形态（文档 / 文件 / URL / 列表 / 纯文本 / 图片等）整理结果。' + #13#10#13#10 +
     '左侧是 Agent 可用来源池，可排除不想用的来源；顶部「对话联动」可把当前需求直接带入 Z-AgentChat，' +
@@ -2250,7 +2250,7 @@ end;
 procedure TSearchMainForm.BtnGuideClick(Sender: TObject);
 const
   HELP_TEXT =
-    'ZSearch Studio 1.4 使用步骤（Ember & Slate 界面）：' + #13#10 +
+    'ZSearch Studio 1.4 使用步骤（Flux Workbench 界面）：' + #13#10 +
     '1. 保持「Agent 自动规划」勾选，只在输入条写清你要什么（文档、文件、清单、电影、软件或图片），按 Enter；' +
     'Agent 会自动决定搜索哪些来源、怎样改写检索式、抓取哪些页面，你不需要逐个勾选引擎；' + #13#10 +
     '2. 左侧「Agent 来源池」可排除不想用的来源；想手工指定类型或来源时，取消勾选「Agent 自动规划」即可；' +
@@ -2747,11 +2747,11 @@ begin
   FCfg.Theme := 'dark';
   ApplyThemeNow;
   CheckMark((not GZSPalette.Light) and (BtnTheme.Caption = '浅色主题') and
-    (GZSPalette.Accent = RGB(255, 138, 91)), 'dark Ember & Slate theme applied');
+    (GZSPalette.Accent = RGB(129, 140, 248)), 'dark Flux Workbench theme applied');
   FCfg.Theme := ThemeBefore;
   ApplyThemeNow;
-  CheckMark(GZSPalette.Light and (GZSPalette.Accent = RGB(194, 65, 12)),
-    'light Ember & Slate theme restored');
+  CheckMark(GZSPalette.Light and (GZSPalette.Accent = RGB(67, 56, 202)),
+    'light Flux Workbench theme restored');
 
   DoRefilter;
   Before := CountMatched(FShown);
