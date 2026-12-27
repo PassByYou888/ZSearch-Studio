@@ -10,6 +10,7 @@ object SettingsForm: TSettingsForm
   OnCreate = FormCreate
   Color = clBtnFace
   Font.Height = -13
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   Position = poOwnerFormCenter
   Tag = 3
@@ -42,6 +43,7 @@ object SettingsForm: TSettingsForm
       Height = 30
       Caption = '搜索设置'
       Font.Height = -21
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentColor = False
@@ -53,6 +55,7 @@ object SettingsForm: TSettingsForm
       Height = 18
       Caption = '计算源、视觉模型、搜索规模与引擎凭证，保存到程序同目录 zsearch.config.json'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       Tag = 1
@@ -88,6 +91,7 @@ object SettingsForm: TSettingsForm
       AutoSize = False
       Caption = '尚未测试连接'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       Tag = 1
@@ -100,6 +104,7 @@ object SettingsForm: TSettingsForm
       Height = 32
       Caption = '测试计算源'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 1
       ButtonKind = 3
@@ -113,6 +118,7 @@ object SettingsForm: TSettingsForm
       Anchors = [akTop, akRight]
       Caption = '保存'
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       TabOrder = 2
@@ -127,6 +133,7 @@ object SettingsForm: TSettingsForm
       Anchors = [akTop, akRight]
       Caption = '取消'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 3
       ButtonKind = 1
@@ -163,6 +170,7 @@ object SettingsForm: TSettingsForm
         Height = 20
         Caption = '计算源（文本模型）'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
         ParentColor = False
@@ -174,6 +182,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '计算源类型'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -184,6 +193,7 @@ object SettingsForm: TSettingsForm
         Width = 250
         Height = 30
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Style = csDropDownList
@@ -197,6 +207,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '本地模型地址'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -207,6 +218,7 @@ object SettingsForm: TSettingsForm
         Width = 450
         Height = 30
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 1
@@ -218,6 +230,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = 'LM Studio / llama-server / Ollama'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 4
@@ -229,6 +242,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '本地模型名'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -239,6 +253,7 @@ object SettingsForm: TSettingsForm
         Width = 450
         Height = 30
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 2
@@ -250,6 +265,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '默认 qwen3-4b-instruct'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 4
@@ -261,6 +277,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = 'DeepSeek Key'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -271,6 +288,7 @@ object SettingsForm: TSettingsForm
         Width = 410
         Height = 30
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         PasswordChar = '*'
@@ -283,6 +301,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = 'DeepSeek 模型'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -293,6 +312,7 @@ object SettingsForm: TSettingsForm
         Width = 150
         Height = 30
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 4
@@ -304,6 +324,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = 'DeepSeek 地址'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -314,6 +335,7 @@ object SettingsForm: TSettingsForm
         Width = 410
         Height = 30
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 5
@@ -326,6 +348,7 @@ object SettingsForm: TSettingsForm
         AutoSize = False
         Caption = 'Key 只保存在本机；“不使用模型”时全部流程仅走规则与反馈。'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 4
@@ -352,6 +375,7 @@ object SettingsForm: TSettingsForm
         Height = 20
         Caption = '视觉模型（AI 找图 / 以图搜图）'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
         ParentColor = False
@@ -363,6 +387,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '视觉模型地址'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -373,6 +398,7 @@ object SettingsForm: TSettingsForm
         Width = 340
         Height = 30
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 0
@@ -384,6 +410,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '视觉模型名'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -394,6 +421,7 @@ object SettingsForm: TSettingsForm
         Width = 148
         Height = 30
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 1
@@ -406,6 +434,7 @@ object SettingsForm: TSettingsForm
         AutoSize = False
         Caption = '本地多模态模型（OpenAI 兼容 /v1），默认 http://127.0.0.1:1234/v1 · qwen3-vl-4b-instruct；安装包内置 llama-server 可用 --mmproj 离线运行。'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 4
@@ -418,6 +447,7 @@ object SettingsForm: TSettingsForm
         Height = 32
         Caption = '测试视觉'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         TabOrder = 2
         ButtonKind = 3
@@ -444,6 +474,7 @@ object SettingsForm: TSettingsForm
         Height = 20
         Caption = '搜索与抓取'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
         ParentColor = False
@@ -455,6 +486,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '请求超时（秒）'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -465,6 +497,7 @@ object SettingsForm: TSettingsForm
         Width = 56
         Height = 28
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 0
@@ -476,6 +509,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '抓取超时（秒）'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -486,6 +520,7 @@ object SettingsForm: TSettingsForm
         Width = 56
         Height = 28
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 1
@@ -497,6 +532,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '每引擎上限（条）'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -507,6 +543,7 @@ object SettingsForm: TSettingsForm
         Width = 56
         Height = 28
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 2
@@ -518,6 +555,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '抓取正文页数（页）'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -528,6 +566,7 @@ object SettingsForm: TSettingsForm
         Width = 56
         Height = 28
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 3
@@ -539,6 +578,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '改写变体数（条）'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -549,6 +589,7 @@ object SettingsForm: TSettingsForm
         Width = 56
         Height = 28
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 4
@@ -560,6 +601,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '范围：超时 3–120；每引擎 1–30；抓取页数 0–10；变体 1–5'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 4
@@ -585,6 +627,7 @@ object SettingsForm: TSettingsForm
         Height = 20
         Caption = '引擎凭证（可选，留空即匿名）'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
         ParentColor = False
@@ -596,6 +639,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = '百度 Cookie'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -606,6 +650,7 @@ object SettingsForm: TSettingsForm
         Width = 660
         Height = 28
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 0
@@ -617,6 +662,7 @@ object SettingsForm: TSettingsForm
         Height = 18
         Caption = 'GitHub Token'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -627,6 +673,7 @@ object SettingsForm: TSettingsForm
         Width = 660
         Height = 28
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         TabOrder = 1

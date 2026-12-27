@@ -19,6 +19,7 @@ uses
   Interfaces, Forms, Controls, Classes, SysUtils, Math, Windows, Graphics,
   ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter,
   ZSearch.Agent, ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.SettingsForm, ZSearch.Main;
+{$R *.res}
 
 function ParamValue(const Name, Def: string): string;
 var
@@ -331,6 +332,19 @@ begin
   if S <> '' then Cfg.CrawlerRoot := S;
   S := ParamValue('crawler-python', '');
   if S <> '' then Cfg.CrawlerPython := S;
+  { Z-series knowledge-source switches: zWiki-LF + Z-AgentHub RAG }
+  if HasParam('no-wiki') then Cfg.WikiEnabled := False;
+  if HasParam('wiki') then Cfg.WikiEnabled := True;
+  S := ParamValue('wiki-url', '');
+  if S <> '' then Cfg.WikiUrl := S;
+  if HasParam('no-rag') then Cfg.RagEnabled := False;
+  if HasParam('rag') then Cfg.RagEnabled := True;
+  S := ParamValue('rag-url', '');
+  if S <> '' then Cfg.RagUrl := S;
+  S := ParamValue('rag-token', '');
+  if S <> '' then Cfg.RagToken := S;
+  Opt := ParamValue('rag-topk', '');
+  if Opt <> '' then Cfg.RagTopK := EnsureRange(StrToIntDef(Opt, Cfg.RagTopK), 1, 20);
   S := ParamValue('engines', '');
   if S <> '' then Cfg.Engines := SplitComma(S);
   S := ParamValue('include', '');
@@ -375,6 +389,11 @@ begin
     L.Add('  "crawler_max_pages": ' + IntToStr(Cfg.CrawlerMaxPages) + ',');
     L.Add('  "crawler_timeout_sec": ' + IntToStr(Cfg.CrawlerTimeoutSec) + ',');
     L.Add('  "crawler_download_probe": ' + BoolToStr(Cfg.CrawlerDownloadProbe, 'true', 'false') + ',');
+    L.Add('  "wiki_enabled": ' + BoolToStr(Cfg.WikiEnabled, 'true', 'false') + ',');
+    L.Add('  "wiki_url": "' + JsonEscape(Cfg.WikiUrl) + '",');
+    L.Add('  "rag_enabled": ' + BoolToStr(Cfg.RagEnabled, 'true', 'false') + ',');
+    L.Add('  "rag_url": "' + JsonEscape(Cfg.RagUrl) + '",');
+    L.Add('  "rag_top_k": ' + IntToStr(Cfg.RagTopK) + ',');
     L.Add('  "result_types": ' + JsonStrArray(St.ResultTypes) + ',');
     L.Add('  "result_type_summary": "' + JsonEscape(St.ResultTypeSummary) + '",');
     L.Add('  "variants": ' + JsonStrArray(St.Variants) + ',');
@@ -536,7 +555,7 @@ begin
   end;
 
   RequireDerivedFormResource := True;
-  Application.Scaled := False;
+  Application.Scaled := True;
   Application.Initialize;
   Application.Title := 'ZSearch Studio';
 

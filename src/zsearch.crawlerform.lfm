@@ -7,6 +7,7 @@ object CrawlerForm: TCrawlerForm
   ClientWidth = 660
   Color = clBtnFace
   Font.Height = -13
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   Position = poMainFormCenter
   OnCreate = FormCreate
@@ -17,6 +18,7 @@ object CrawlerForm: TCrawlerForm
     Height = 24
     Caption = 'Z 系爬虫（增强抓取）'
     Font.Height = -16
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     Font.Style = [fsBold]
     ParentColor = False
@@ -29,6 +31,7 @@ object CrawlerForm: TCrawlerForm
     AutoSize = False
     Caption = '搜索时按目的自动调度已勾选爬虫：找片源追磁力/可下载直链，抽正文、解析视频、提取图片、抓 1–2 级页面。'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     Tag = 1
@@ -41,6 +44,7 @@ object CrawlerForm: TCrawlerForm
     Height = 22
     Caption = '启用 Z 系爬虫（总开关，与主界面同步）'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 0
@@ -53,6 +57,7 @@ object CrawlerForm: TCrawlerForm
     Height = 22
     Caption = 'zCrawl · Scrapy 深度抓取'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 1
@@ -64,6 +69,7 @@ object CrawlerForm: TCrawlerForm
     Height = 22
     Caption = 'zScrapling · 页面抓取 / 反爬'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 2
@@ -75,6 +81,7 @@ object CrawlerForm: TCrawlerForm
     Height = 22
     Caption = 'zTrafilatura · 正文抽取'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 3
@@ -86,6 +93,7 @@ object CrawlerForm: TCrawlerForm
     Height = 22
     Caption = 'zYtDlp · 视频站解析与搜索'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 4
@@ -97,6 +105,7 @@ object CrawlerForm: TCrawlerForm
     Height = 22
     Caption = 'zColly · 站内多页抓取'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 5
@@ -108,6 +117,7 @@ object CrawlerForm: TCrawlerForm
     Height = 22
     Caption = 'zKatana · 链接 / 端点发现'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 6
@@ -119,6 +129,7 @@ object CrawlerForm: TCrawlerForm
     Height = 20
     Caption = '爬取深度（1–2 级）'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
   end
@@ -128,6 +139,7 @@ object CrawlerForm: TCrawlerForm
     Width = 60
     Height = 28
     Font.Height = -13
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 7
@@ -139,6 +151,7 @@ object CrawlerForm: TCrawlerForm
     Height = 20
     Caption = '最大页数（2–30）'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
   end
@@ -148,6 +161,7 @@ object CrawlerForm: TCrawlerForm
     Width = 60
     Height = 28
     Font.Height = -13
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 8
@@ -159,6 +173,7 @@ object CrawlerForm: TCrawlerForm
     Height = 20
     Caption = '每爬虫超时（秒，5–90）'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
   end
@@ -168,6 +183,7 @@ object CrawlerForm: TCrawlerForm
     Width = 60
     Height = 28
     Font.Height = -13
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 9
@@ -179,6 +195,7 @@ object CrawlerForm: TCrawlerForm
     Height = 22
     Caption = '校验可下载性（直链做 HTTP 探测并标注大小/类型；磁力链接直接标记可下载）'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 10
@@ -190,6 +207,7 @@ object CrawlerForm: TCrawlerForm
     Height = 20
     Caption = 'Z 系爬虫目录'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
   end
@@ -199,6 +217,7 @@ object CrawlerForm: TCrawlerForm
     Width = 480
     Height = 28
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 11
@@ -210,6 +229,7 @@ object CrawlerForm: TCrawlerForm
     Height = 18
     Caption = '留空自动探测：环境变量 ZSEARCH_CRAWLER_ROOT → 程序目录\crawlers → 常见开发盘根目录'
     Font.Height = -11
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     Tag = 4
@@ -221,6 +241,7 @@ object CrawlerForm: TCrawlerForm
     Height = 20
     Caption = 'Python 解释器'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
   end
@@ -230,6 +251,7 @@ object CrawlerForm: TCrawlerForm
     Width = 480
     Height = 28
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     TabOrder = 12
@@ -241,6 +263,7 @@ object CrawlerForm: TCrawlerForm
     Height = 18
     Caption = '留空自动：runtime\python\python.exe → PATH 中的 python（需可导入六个爬虫包）'
     Font.Height = -11
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     Tag = 4
@@ -252,6 +275,7 @@ object CrawlerForm: TCrawlerForm
     Height = 32
     Caption = '探测爬虫环境'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     TabOrder = 13
     ButtonKind = 3
@@ -265,6 +289,7 @@ object CrawlerForm: TCrawlerForm
     AutoSize = False
     Caption = '尚未探测'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentColor = False
     Tag = 1
@@ -277,6 +302,7 @@ object CrawlerForm: TCrawlerForm
     Height = 34
     Caption = '保存'
     Font.Height = -13
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     Font.Style = [fsBold]
     TabOrder = 14
@@ -290,6 +316,7 @@ object CrawlerForm: TCrawlerForm
     Height = 34
     Caption = '取消'
     Font.Height = -13
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     TabOrder = 15
     ButtonKind = 1

@@ -8,6 +8,7 @@ object MainForm: TSearchMainForm
   Constraints.MinHeight = 840
   Constraints.MinWidth = 1180
   Font.Height = -13
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   KeyPreview = True
   OnCloseQuery = FormCloseQuery
@@ -25,10 +26,50 @@ object MainForm: TSearchMainForm
     BevelOuter = bvNone
     Caption = '就绪'
     Font.Height = -12
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentBackground = False
     TabOrder = 3
     Tag = 5
+    object PanelSignals: TPanel
+      Left = 980
+      Top = 2
+      Width = 372
+      Height = 26
+      Align = alRight
+      BevelOuter = bvNone
+      ParentBackground = False
+      TabOrder = 0
+      Tag = 5
+      object LblWikiSignal: TLabel
+        Left = 8
+        Top = 5
+        Width = 170
+        Height = 18
+        Caption = '◌ zWiki 检测中…'
+        Font.Height = -12
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentColor = False
+        ShowHint = True
+        Transparent = True
+        OnClick = BtnSettingsClick
+      end
+      object LblRagSignal: TLabel
+        Left = 188
+        Top = 5
+        Width = 180
+        Height = 18
+        Caption = '◌ RAG 检测中…'
+        Font.Height = -12
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentColor = False
+        ShowHint = True
+        Transparent = True
+        OnClick = BtnSettingsClick
+      end
+    end
   end
   object BottomPanel: TZSPanel
     Left = 0
@@ -39,6 +80,7 @@ object MainForm: TSearchMainForm
     BevelOuter = bvNone
     Color = clBtnFace
     Font.Height = -13
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentBackground = False
     TabOrder = 2
@@ -62,6 +104,7 @@ object MainForm: TSearchMainForm
       Anchors = [akLeft, akTop]
       Caption = '打开链接'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 1
       ButtonKind = 1
@@ -75,6 +118,7 @@ object MainForm: TSearchMainForm
       Anchors = [akLeft, akTop]
       Caption = '复制链接'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 2
       ButtonKind = 1
@@ -88,6 +132,7 @@ object MainForm: TSearchMainForm
       Anchors = [akLeft, akTop]
       Caption = '复制磁力'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 3
       ButtonKind = 1
@@ -101,6 +146,7 @@ object MainForm: TSearchMainForm
       Anchors = [akLeft, akTop]
       Caption = '有用 +'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 4
       ButtonKind = 3
@@ -114,6 +160,7 @@ object MainForm: TSearchMainForm
       Anchors = [akLeft, akTop]
       Caption = '不相关 -'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 5
       ButtonKind = 1
@@ -127,6 +174,7 @@ object MainForm: TSearchMainForm
       Anchors = [akLeft, akTop]
       Caption = '导出报告'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 6
       ButtonKind = 1
@@ -140,6 +188,7 @@ object MainForm: TSearchMainForm
       Anchors = [akLeft, akTop]
       Caption = '复制正文'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 7
       ButtonKind = 1
@@ -155,6 +204,7 @@ object MainForm: TSearchMainForm
       AutoSize = False
       Caption = '就绪'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       Tag = 1
@@ -177,6 +227,7 @@ object MainForm: TSearchMainForm
     BevelOuter = bvNone
     Color = clBtnFace
     Font.Height = -13
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentBackground = False
     TabOrder = 1
@@ -198,6 +249,7 @@ object MainForm: TSearchMainForm
       Height = 30
       Caption = 'ZSearch Studio'
       Font.Height = -21
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentColor = False
@@ -209,6 +261,7 @@ object MainForm: TSearchMainForm
       Height = 18
       Caption = '本地 Agent 自主 AI 搜索'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       Tag = 1
@@ -220,6 +273,7 @@ object MainForm: TSearchMainForm
       Height = 38
       Caption = '新搜索'
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 0
       ButtonKind = 3
@@ -232,6 +286,7 @@ object MainForm: TSearchMainForm
       Height = 18
       Caption = '最近搜索'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       Tag = 1
@@ -244,6 +299,7 @@ object MainForm: TSearchMainForm
       BorderStyle = bsNone
       Color = clBtnFace
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ItemHeight = 24
       ParentColor = False
@@ -258,6 +314,7 @@ object MainForm: TSearchMainForm
       Height = 18
       Caption = 'Agent 来源池 · 14 个自研'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       Tag = 1
@@ -271,6 +328,7 @@ object MainForm: TSearchMainForm
       Color = clBtnFace
       Columns = 2
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ItemHeight = 24
       ParentColor = False
@@ -285,6 +343,7 @@ object MainForm: TSearchMainForm
       Height = 28
       Caption = '全选'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 3
       ButtonKind = 2
@@ -297,6 +356,7 @@ object MainForm: TSearchMainForm
       Height = 28
       Caption = '清空'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 4
       ButtonKind = 2
@@ -319,6 +379,7 @@ object MainForm: TSearchMainForm
       Height = 20
       Caption = 'Z 系爬虫 · 增强抓取'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentColor = False
@@ -330,6 +391,7 @@ object MainForm: TSearchMainForm
       Height = 22
       Caption = '启用爬虫（按搜索目的自动调度）'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       TabOrder = 6
@@ -344,6 +406,7 @@ object MainForm: TSearchMainForm
       Color = clBtnFace
       Columns = 2
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ItemHeight = 24
       ParentColor = False
@@ -359,6 +422,7 @@ object MainForm: TSearchMainForm
       AutoSize = False
       Caption = '搜索时按目的自动选爬虫，抓 1–2 级页面并验证下载/磁力。'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       Tag = 1
@@ -371,6 +435,7 @@ object MainForm: TSearchMainForm
       Height = 28
       Caption = '爬虫条件（深度/页数/探测）'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       TabOrder = 8
       ButtonKind = 2
@@ -384,6 +449,7 @@ object MainForm: TSearchMainForm
       Anchors = [akLeft, akBottom]
       Caption = 'ZSearch Studio 1.4.0 · 开源 MIT'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentColor = False
       Tag = 4
@@ -428,6 +494,7 @@ object MainForm: TSearchMainForm
         Height = 24
         Caption = '搜索'
         Font.Height = -18
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
         ParentColor = False
@@ -439,6 +506,7 @@ object MainForm: TSearchMainForm
         Height = 18
         Caption = 'Agent 自主选源 · 边搜边爬 · 形态化输出'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -453,6 +521,7 @@ object MainForm: TSearchMainForm
         Anchors = [akTop, akRight]
         Caption = '对话联动'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         TabOrder = 4
         ButtonKind = 3
@@ -466,6 +535,7 @@ object MainForm: TSearchMainForm
         Anchors = [akTop, akRight]
         Caption = '使用说明'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         TabOrder = 1
         ButtonKind = 2
@@ -479,6 +549,7 @@ object MainForm: TSearchMainForm
         Anchors = [akTop, akRight]
         Caption = '深色主题'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         TabOrder = 2
         ButtonKind = 2
@@ -492,6 +563,7 @@ object MainForm: TSearchMainForm
         Anchors = [akTop, akRight]
         Caption = '设置'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         TabOrder = 3
         ButtonKind = 2
@@ -528,6 +600,7 @@ object MainForm: TSearchMainForm
           Anchors = [akLeft, akTop, akRight]
           BorderStyle = bsNone
           Font.Height = -17
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           TabOrder = 0
@@ -553,6 +626,7 @@ object MainForm: TSearchMainForm
           Height = 28
           Caption = '只输入你要找的东西，Agent 自动选择搜索引擎并找结果…'
           Font.Height = -17
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 4
@@ -566,6 +640,7 @@ object MainForm: TSearchMainForm
           Anchors = [akTop, akRight]
           Caption = 'Agent 搜索'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           TabOrder = 2
@@ -580,6 +655,7 @@ object MainForm: TSearchMainForm
           Anchors = [akTop, akRight]
           Caption = 'AI 找图'
           Font.Height = -14
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           TabOrder = 3
           ButtonKind = 3
@@ -594,6 +670,7 @@ object MainForm: TSearchMainForm
           Caption = '停止'
           Enabled = False
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           TabOrder = 4
           ButtonKind = 2
@@ -606,6 +683,7 @@ object MainForm: TSearchMainForm
           Height = 18
           Caption = '类型'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 1
@@ -616,6 +694,7 @@ object MainForm: TSearchMainForm
           Width = 130
           Height = 30
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Style = csDropDownList
@@ -629,6 +708,7 @@ object MainForm: TSearchMainForm
           Height = 18
           Caption = '站点'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 1
@@ -639,6 +719,7 @@ object MainForm: TSearchMainForm
           Width = 170
           Height = 30
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           TabOrder = 6
@@ -651,6 +732,7 @@ object MainForm: TSearchMainForm
           Height = 18
           Caption = '计算源'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 1
@@ -661,6 +743,7 @@ object MainForm: TSearchMainForm
           Width = 186
           Height = 30
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Style = csDropDownList
@@ -675,6 +758,7 @@ object MainForm: TSearchMainForm
           Caption = 'Agent 自动规划'
           Checked = True
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           State = cbChecked
@@ -691,6 +775,7 @@ object MainForm: TSearchMainForm
           AutoSize = False
           Caption = 'Enter 搜索 · 双击打开'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 1
@@ -736,6 +821,7 @@ object MainForm: TSearchMainForm
           Height = 20
           Caption = '已选图片'
           Font.Height = -14
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           ParentColor = False
@@ -748,6 +834,7 @@ object MainForm: TSearchMainForm
           AutoSize = False
           Caption = '正在准备识图…'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 1
@@ -761,6 +848,7 @@ object MainForm: TSearchMainForm
           Anchors = [akTop, akRight]
           Caption = '重新识图'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           TabOrder = 1
           ButtonKind = 3
@@ -774,6 +862,7 @@ object MainForm: TSearchMainForm
           Anchors = [akTop, akRight]
           Caption = '清除图片'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           TabOrder = 2
           ButtonKind = 1
@@ -809,6 +898,7 @@ object MainForm: TSearchMainForm
           Width = 150
           Height = 28
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           TabOrder = 0
@@ -821,6 +911,7 @@ object MainForm: TSearchMainForm
           Width = 150
           Height = 28
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           TabOrder = 1
@@ -834,6 +925,7 @@ object MainForm: TSearchMainForm
           Height = 16
           Caption = '最低分'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 1
@@ -844,6 +936,7 @@ object MainForm: TSearchMainForm
           Width = 64
           Height = 28
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Style = csDropDownList
@@ -857,6 +950,7 @@ object MainForm: TSearchMainForm
           Height = 16
           Caption = '抓页'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 1
@@ -867,6 +961,7 @@ object MainForm: TSearchMainForm
           Width = 52
           Height = 28
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Style = csDropDownList
@@ -880,6 +975,7 @@ object MainForm: TSearchMainForm
           Height = 22
           Caption = 'AI 二次判定'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           TabOrder = 4
@@ -892,6 +988,7 @@ object MainForm: TSearchMainForm
           Height = 22
           Caption = '反馈学习'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           TabOrder = 5
@@ -904,6 +1001,7 @@ object MainForm: TSearchMainForm
           Height = 16
           Caption = '形态'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Tag = 1
@@ -914,6 +1012,7 @@ object MainForm: TSearchMainForm
           Width = 146
           Height = 28
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentColor = False
           Style = csDropDownList
@@ -928,6 +1027,7 @@ object MainForm: TSearchMainForm
           Anchors = [akTop, akRight]
           Caption = '重新过滤'
           Font.Height = -12
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           TabOrder = 7
           ButtonKind = 3
@@ -943,6 +1043,7 @@ object MainForm: TSearchMainForm
         AutoSize = False
         Caption = '过滤：等待搜索'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentColor = False
         Tag = 1
@@ -989,6 +1090,7 @@ object MainForm: TSearchMainForm
             Height = 34
             Caption = 'AI 回答'
             Font.Height = -13
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             Font.Style = [fsBold]
             TabOrder = 0
@@ -1003,6 +1105,7 @@ object MainForm: TSearchMainForm
             Height = 34
             Caption = '结果详情'
             Font.Height = -13
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             TabOrder = 1
             ButtonKind = 5
@@ -1015,6 +1118,7 @@ object MainForm: TSearchMainForm
             Height = 34
             Caption = '运行日志'
             Font.Height = -13
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             TabOrder = 2
             ButtonKind = 5
@@ -1052,6 +1156,7 @@ object MainForm: TSearchMainForm
               BorderSpacing.Around = 10
               BorderStyle = bsNone
               Font.Height = -14
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentColor = False
               ReadOnly = True
@@ -1085,6 +1190,7 @@ object MainForm: TSearchMainForm
               BorderSpacing.Around = 12
               BorderStyle = bsNone
               Font.Height = -13
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentColor = False
               ReadOnly = True
@@ -1104,6 +1210,7 @@ object MainForm: TSearchMainForm
               BorderSpacing.Around = 10
               BorderStyle = bsNone
               Font.Height = -12
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentColor = False
               ReadOnly = True
@@ -1142,6 +1249,7 @@ object MainForm: TSearchMainForm
           BorderStyle = bsNone
           Color = clBtnFace
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ItemHeight = 104
           ParentColor = False
@@ -1180,6 +1288,7 @@ object MainForm: TSearchMainForm
             AutoSize = False
             Caption = '开始一次深度搜索'
             Font.Height = -18
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             Font.Style = [fsBold]
             ParentColor = False
@@ -1193,6 +1302,7 @@ object MainForm: TSearchMainForm
             AutoSize = False
             Caption = '只输入需求，Agent 自动决定搜什么、去哪搜。'#13#10'结果会按文档、文件、列表、图片等形态整理，可筛选与复制。'
             Font.Height = -13
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentColor = False
             Tag = 1
@@ -1207,6 +1317,7 @@ object MainForm: TSearchMainForm
             AutoSize = False
             Caption = '试着输入：找一份 PDF 规范文档 · 某部电影的 4K 磁力 · 帮我找开源 AI 搜索项目清单'
             Font.Height = -12
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentColor = False
             Tag = 4
@@ -1230,6 +1341,7 @@ object MainForm: TSearchMainForm
             Height = 20
             Caption = '搜索结果'
             Font.Height = -14
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             Font.Style = [fsBold]
             ParentColor = False
@@ -1244,6 +1356,7 @@ object MainForm: TSearchMainForm
             AutoSize = False
             Caption = '等待搜索'
             Font.Height = -12
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentColor = False
             Tag = 1
