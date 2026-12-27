@@ -11,7 +11,7 @@ interface
 
 uses
   SysUtils, Classes, SyncObjs, Math, StrUtils, LazUTF8, RegExpr,
-  ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter, ZSearch.Image, ZSearch.Agent, ZSearch.Wiki;
+  ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter, ZSearch.Image, ZSearch.Agent, ZSearch.Wiki, ZSearch.Crawlers;
 
 type
   TCrawlCand = record
@@ -75,6 +75,7 @@ type
       var Seen: TStringList);
     procedure EnrichItem(var It: TSearchItem);
     procedure CacheImageThumbs(var Items: TSearchItemArray);
+    function CrawlCancelled: Boolean;
   protected
     procedure Execute; override;
   public
@@ -117,7 +118,13 @@ begin
   else if Name = 'baidu_shitu' then Result := '百度识图'
   else if Name = 'wiki' then Result := '本地 Wiki'
   else if Name = 'site' then Result := '指定站点'
+  else if CrawlerIndex(Name) >= 0 then Result := CrawlerLabel(Name) + ' 爬虫'
   else Result := Name;
+end;
+
+function TSearchPipeline.CrawlCancelled: Boolean;
+begin
+  Result := Terminated;
 end;
 
 type
@@ -400,6 +407,12 @@ var
   WikiRes: TSearchItemArray;
   WikiCount, WikiT0, WikiElapsed: QWord;
   WikiOk: Boolean;
+  CrawlRes: TCrawlerRunResult;
+  CrawlSeeds: TSearchItemArray;
+  CrawlUsed: array of Boolean;
+  CrawlOn: Boolean;
+  CrawlPreIdx, CrawlAdd: Integer;
+  CrawlNames: TStringArray;
 
   function EngLabels(const A: TStringArray): string;
   var
@@ -848,6 +861,76 @@ begin
       else
         AddLog('Agent 复盘：首轮结果 ' + IntToStr(RawCount) + ' 条，期望结果形态已覆盖，无需补充检索');
     end;
+
+    { 3c. Z-series crawler augmentation: the enabled Z crawlers (zCrawl / zScrapling /
+      zTrafilatura / zYtDlp / zColly / zKatana) are scheduled by the bridge according to
+      the search target (movie → find downloadable links, doc → main text, video → formats,
+      image → image urls, info → 1–2 level pages). Their items are merged as normal results. }
+    CrawlNames := CrawlerList(FCfg);
+    CrawlOn := FCfg.CrawlerEnabled and (Length(CrawlNames) > 0);
+    if CrawlOn and (not Terminated) then
+    begin
+      SetPhase('Z 系爬虫正在按搜索目的抓取（1–2 级）并验证下载…', 42);
+      CrawlSeeds := nil;
+      SetLength(CrawlUsed, Length(Items));
+      for I := 0 to High(Items) do
+      begin
+        CrawlUsed[I] := False;
+        Items[I].Score := ScoreItem(FQuery, IntentIdx, FCfg, Items[I], Reason);
+      end;
+      for CrawlPreIdx := 1 to 8 do
+      begin
+        K := -1;
+        for J := 0 to High(Items) do
+        begin
+          if CrawlUsed[J] then Continue;
+          if Copy(Trim(Items[J].Url), 1, 4) <> 'http' then Continue;
+          if (Items[J].Kind = 'magnet') or (Items[J].Kind = 'image') then Continue;
+          if (K < 0) or (Items[J].Score > Items[K].Score) then K := J;
+        end;
+        if K < 0 then Break;
+        CrawlUsed[K] := True;
+        SetLength(CrawlSeeds, Length(CrawlSeeds) + 1);
+        CrawlSeeds[High(CrawlSeeds)] := Items[K];
+      end;
+      CrawlRes := Default(TCrawlerRunResult);
+      AddLog('Z 系爬虫：已启用 ' + IntToStr(Length(CrawlNames)) + ' 个（' +
+        CrawlerLabel(CrawlNames[0]) + IfThen(Length(CrawlNames) > 1,
+        ' 等', '') + '）；种子页 ' + IntToStr(Length(CrawlSeeds)) + ' 个，深度 ' +
+        IntToStr(FCfg.CrawlerDepth) + '，最大页数 ' + IntToStr(FCfg.CrawlerMaxPages));
+      if RunCrawlerBridge(FCfg, FQuery, IntentKeys[EnsureRange(IntentIdx, 0, INTENT_COUNT - 1)],
+        EffSite, Plan.ResultTypes, CrawlSeeds, @CrawlCancelled, CrawlRes) then
+      begin
+        if CrawlRes.PlanText <> '' then AddLog('Z 系爬虫计划：' + CrawlRes.PlanText);
+        for I := 0 to High(CrawlRes.Logs) do AddLog('  [爬虫] ' + CrawlRes.Logs[I]);
+        for I := 0 to High(CrawlRes.Stats) do
+        begin
+          FLock.Enter;
+          try
+            SetLength(FState.EngineStats, Length(FState.EngineStats) + 1);
+            FState.EngineStats[High(FState.EngineStats)] := 'Z 系爬虫 · ' + CrawlRes.Stats[I];
+          finally
+            FLock.Leave;
+          end;
+        end;
+        for I := 0 to High(CrawlRes.Items) do
+          CrawlRes.Items[I].Rank := I + 1;
+        if Length(CrawlRes.Items) > 0 then AddUnique(CrawlRes.Items, 1.20);
+        CrawlAdd := 0;
+        for I := 0 to High(Items) do
+          if CrawlerIndex(LowerCase(Trim(Items[I].Engine))) >= 0 then Inc(CrawlAdd);
+        RawCount := Length(Items);
+        AddLog('Z 系爬虫：整合 ' + IntToStr(CrawlAdd) + ' 条结果到搜索流水线（原始召回 ' +
+          IntToStr(RawCount) + ' 条）');
+        CommitItems(Items, RawCount, 0);
+      end
+      else
+      begin
+        for I := 0 to High(CrawlRes.Logs) do AddLog('  [爬虫] ' + CrawlRes.Logs[I]);
+        if CrawlRes.Error <> '' then AddLog('Z 系爬虫未产出：' + CrawlRes.Error);
+      end;
+    end;
+
     if RawCount = 0 then
     begin
       AddLog('所有引擎均未返回结果');
@@ -919,6 +1002,20 @@ begin
         if Items[I].Score < FCfg.Filter.MinScore + 0.05 then
           Items[I].Score := FCfg.Filter.MinScore + 0.05;
         Items[I].CatReason := Items[I].CatReason + '本地 Wiki 命中保留；';
+      end;
+    { Z-series crawler results that are confirmed download links / magnets / pages with
+      verified downloads must stay visible even if keyword scoring is below threshold. }
+    for I := 0 to High(Items) do
+      if (CrawlerIndex(LowerCase(Trim(Items[I].Engine))) >= 0) and (not Items[I].Matched) and
+         (Copy(Items[I].BlockReason, 1, 5) = '得分 ') and
+         ((Items[I].Kind = 'magnet') or (Pos('可下载', Items[I].CrawlNote) > 0) or
+          (Pos('可下载', Items[I].Snippet) > 0)) then
+      begin
+        Items[I].Matched := True;
+        Items[I].BlockReason := '';
+        if Items[I].Score < FCfg.Filter.MinScore + 0.05 then
+          Items[I].Score := FCfg.Filter.MinScore + 0.05;
+        Items[I].CatReason := Items[I].CatReason + 'Z 系爬虫确认的下载/资源；';
       end;
     { Image-mode results come directly from the vision-derived query / reverse image
       upload; do not let keyword scoring drop them as irrelevant. }

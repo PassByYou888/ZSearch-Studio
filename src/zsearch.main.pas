@@ -14,7 +14,7 @@ uses
   Classes, SysUtils, Math, StrUtils, Types, Windows, Graphics, Forms, Controls, StdCtrls, ExtCtrls,
   ComCtrls, CheckLst, Dialogs, Clipbrd, ShellAPI, LazUTF8, Registry,
   ZSearch.Types, ZSearch.Http, ZSearch.Text, ZSearch.Engines, ZSearch.Llm, ZSearch.Filter,
-  ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.Agent, ZSearch.SettingsForm;
+  ZSearch.Pipeline, ZSearch.Theme, ZSearch.UI, ZSearch.Image, ZSearch.Agent, ZSearch.Crawlers, ZSearch.CrawlerForm, ZSearch.SettingsForm;
 
 type
   TSearchMainForm = class(TForm)
@@ -43,6 +43,9 @@ type
     BtnNoEngines: TZSButton;
     PanelSideDivider: TPanel;
     LblSideCardTitle: TLabel;
+    ChkCrawlerOn: TCheckBox;
+    ChkListCrawlers: TCheckListBox;
+    BtnCrawlerCfg: TZSButton;
     LblSideTip: TLabel;
     LblSideFooter: TLabel;
     MainArea: TPanel;
@@ -141,6 +144,9 @@ type
     procedure BtnNewSearchClick(Sender: TObject);
     procedure ListHistoryClick(Sender: TObject);
     procedure EngineItemClick(Sender: TObject);
+    procedure ChkCrawlerOnChange(Sender: TObject);
+    procedure CrawlerItemClick(Sender: TObject);
+    procedure BtnCrawlerCfgClick(Sender: TObject);
     procedure ComboIntentChange(Sender: TObject);
     procedure ComboProviderChange(Sender: TObject);
     procedure ChkAgentAutoChange(Sender: TObject);
@@ -198,7 +204,9 @@ type
     procedure DoFeedback(const Verdict: string);
     procedure InitCombos;
     procedure LoadEnginesToUi;
+    procedure LoadCrawlersToUi;
     procedure SyncCfgFromUi;
+    procedure SyncCrawlerCfgFromUi;
     procedure UpdateAgentModeUi;
     function SelectedKindKey: string;
     procedure ApplyKindFilter;
@@ -533,6 +541,86 @@ begin
   end;
 end;
 
+procedure TSearchMainForm.LoadCrawlersToUi;
+var
+  I: Integer;
+begin
+  if (ChkCrawlerOn = nil) or (ChkListCrawlers = nil) then Exit;
+  FSyncingUi := True;
+  try
+    ChkCrawlerOn.Checked := FCfg.CrawlerEnabled;
+    ChkListCrawlers.Items.Clear;
+    for I := 0 to CRAWLER_COUNT - 1 do
+    begin
+      ChkListCrawlers.Items.Add(CRAWLER_LABELS[I]);
+      ChkListCrawlers.Checked[I] := CrawlerEnabledInCfg(FCfg, CRAWLER_KEYS[I]);
+    end;
+  finally
+    FSyncingUi := False;
+  end;
+end;
+
+procedure TSearchMainForm.SyncCrawlerCfgFromUi;
+var
+  I: Integer;
+begin
+  if (ChkCrawlerOn = nil) or (ChkListCrawlers = nil) then Exit;
+  FCfg.CrawlerEnabled := ChkCrawlerOn.Checked;
+  FCfg.Crawlers := nil;
+  for I := 0 to CRAWLER_COUNT - 1 do
+    if (I < ChkListCrawlers.Count) and ChkListCrawlers.Checked[I] then
+    begin
+      SetLength(FCfg.Crawlers, Length(FCfg.Crawlers) + 1);
+      FCfg.Crawlers[High(FCfg.Crawlers)] := CRAWLER_KEYS[I];
+    end;
+end;
+
+procedure TSearchMainForm.ChkCrawlerOnChange(Sender: TObject);
+begin
+  if FSyncingUi then Exit;
+  SyncCrawlerCfgFromUi;
+  if ChkCrawlerOn.Checked then
+    SetStatus(Format('Z 系爬虫已开启：%d 个爬虫参与增强抓取（下次搜索生效）',
+      [Length(FCfg.Crawlers)]))
+  else
+    SetStatus('Z 系爬虫已关闭（下次搜索生效）');
+end;
+
+procedure TSearchMainForm.CrawlerItemClick(Sender: TObject);
+var
+  I, N: Integer;
+begin
+  if FSyncingUi then Exit;
+  SyncCrawlerCfgFromUi;
+  N := 0;
+  for I := 0 to ChkListCrawlers.Count - 1 do
+    if ChkListCrawlers.Checked[I] then Inc(N);
+  SetStatus(Format('已勾选 %d 个 Z 系爬虫（下次搜索生效）', [N]));
+end;
+
+procedure TSearchMainForm.BtnCrawlerCfgClick(Sender: TObject);
+var
+  Dlg: TCrawlerForm;
+begin
+  SyncCrawlerCfgFromUi;
+  Dlg := TCrawlerForm.Create(Self);
+  try
+    Dlg.Cfg := FCfg;
+    Dlg.LoadFromCfg;
+    if Dlg.ShowModal = mrOk then
+    begin
+      FCfg := Dlg.Cfg;
+      LoadCrawlersToUi;
+      ApplyThemeNow;
+      SetStatus(Format('Z 系爬虫条件已保存：%s，%d 个爬虫，深度 %d，最多 %d 页，超时 %ds',
+        [IfThen(FCfg.CrawlerEnabled, '启用', '关闭'), Length(FCfg.Crawlers),
+         FCfg.CrawlerDepth, FCfg.CrawlerMaxPages, FCfg.CrawlerTimeoutSec]));
+    end;
+  finally
+    Dlg.Free;
+  end;
+end;
+
 procedure TSearchMainForm.SyncCfgFromUi;
 var
   Cat: TEngineInfoArray;
@@ -561,6 +649,7 @@ begin
   FCfg.Filter.UseAiFilter := ChkAiFilter.Checked;
   FCfg.Filter.UseFeedback := ChkFeedback.Checked;
   FCfg.FetchTopN := EnsureRange(StrToIntDef(Trim(ComboFetchTopN.Text), 4), 0, 10);
+  SyncCrawlerCfgFromUi;
 end;
 
 { ------------------------------------------------------------------ theme }
@@ -698,6 +787,7 @@ begin
   BootLog('FormCreate combos ok');
   LoadEnginesToUi;
   BootLog('FormCreate engines ok count=' + IntToStr(ChkListEngines.Items.Count));
+  LoadCrawlersToUi;
   UpdateAgentModeUi;
   ImageHost.Visible := False;
   FillGrid(nil);
@@ -2146,6 +2236,7 @@ begin
       finally
         FSyncingUi := False;
       end;
+      LoadCrawlersToUi;
       ApplyThemeNow;
       SetStatus('设置已保存：' + ProviderName(FCfg.Provider) +
         Format('，抓取正文 %d 页，每引擎上限 %d 条，改写变体 %d 条', [FCfg.FetchTopN, FCfg.MaxPerEngine, FCfg.MaxVariants]));
@@ -2735,6 +2826,22 @@ begin
     Dlg.Close;
   finally
     Dlg.Free;
+  end;
+
+  with TCrawlerForm.Create(Self) do
+  try
+    Cfg := DefaultConfig;
+    LoadFromCfg;
+    Show;
+    Application.ProcessMessages;
+    CheckMark(ChkEnabled.Checked and ChkCrawl.Checked and ChkScrapling.Checked and
+      ChkTrafilatura.Checked and ChkYtDlp.Checked and ChkColly.Checked and ChkKatana.Checked and
+      (EdDepth.Text = '2') and (EdPages.Text = IntToStr(Cfg.CrawlerMaxPages)) and
+      (EdTimeout.Text = IntToStr(Cfg.CrawlerTimeoutSec)),
+      'crawler conditions dialog builds with 6 crawlers');
+    Close;
+  finally
+    Free;
   end;
 
   Ok := True;

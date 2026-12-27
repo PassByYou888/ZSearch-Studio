@@ -314,6 +314,23 @@ begin
   end;
   if HasParam('manual') then Cfg.UseAgent := False;
   if HasParam('agent') then Cfg.UseAgent := True;
+  { Z-series crawler switches }
+  if HasParam('no-crawler') then Cfg.CrawlerEnabled := False;
+  if HasParam('crawler') then Cfg.CrawlerEnabled := True;
+  S := ParamValue('crawlers', '');
+  if S <> '' then Cfg.Crawlers := SplitComma(S);
+  Opt := ParamValue('crawler-depth', '');
+  if Opt <> '' then Cfg.CrawlerDepth := EnsureRange(StrToIntDef(Opt, Cfg.CrawlerDepth), 1, 2);
+  Opt := ParamValue('crawler-pages', '');
+  if Opt <> '' then Cfg.CrawlerMaxPages := EnsureRange(StrToIntDef(Opt, Cfg.CrawlerMaxPages), 2, 30);
+  Opt := ParamValue('crawler-timeout', '');
+  if Opt <> '' then Cfg.CrawlerTimeoutSec := EnsureRange(StrToIntDef(Opt, Cfg.CrawlerTimeoutSec), 5, 90);
+  if HasParam('no-download-probe') then Cfg.CrawlerDownloadProbe := False;
+  if HasParam('download-probe') then Cfg.CrawlerDownloadProbe := True;
+  S := ParamValue('crawler-root', '');
+  if S <> '' then Cfg.CrawlerRoot := S;
+  S := ParamValue('crawler-python', '');
+  if S <> '' then Cfg.CrawlerPython := S;
   S := ParamValue('engines', '');
   if S <> '' then Cfg.Engines := SplitComma(S);
   S := ParamValue('include', '');
@@ -352,6 +369,12 @@ begin
     L.Add('  "agent_summary": "' + JsonEscape(St.AgentSummary) + '",');
     L.Add('  "agent_rationale": "' + JsonEscape(St.AgentRationale) + '",');
     L.Add('  "agent_steps": ' + JsonStrArray(St.AgentSteps) + ',');
+    L.Add('  "crawler_enabled": ' + BoolToStr(Cfg.CrawlerEnabled, 'true', 'false') + ',');
+    L.Add('  "crawlers_cfg": ' + JsonStrArray(Cfg.Crawlers) + ',');
+    L.Add('  "crawler_depth": ' + IntToStr(Cfg.CrawlerDepth) + ',');
+    L.Add('  "crawler_max_pages": ' + IntToStr(Cfg.CrawlerMaxPages) + ',');
+    L.Add('  "crawler_timeout_sec": ' + IntToStr(Cfg.CrawlerTimeoutSec) + ',');
+    L.Add('  "crawler_download_probe": ' + BoolToStr(Cfg.CrawlerDownloadProbe, 'true', 'false') + ',');
     L.Add('  "result_types": ' + JsonStrArray(St.ResultTypes) + ',');
     L.Add('  "result_type_summary": "' + JsonEscape(St.ResultTypeSummary) + '",');
     L.Add('  "variants": ' + JsonStrArray(St.Variants) + ',');

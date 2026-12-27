@@ -70,6 +70,14 @@ type
     UseAgent: Boolean;           // 1.2: Agent autonomous planning (engines, queries, result types)
     WikiEnabled: Boolean;        // 0.8: auto-probe local zWiki-LF as first-priority knowledge source
     WikiUrl: string;             // e.g. http://127.0.0.1:8790
+    CrawlerEnabled: Boolean;     // Z-series crawler augmentation master switch
+    Crawlers: TStringArray;      // enabled crawler keys (zcrawl, zscrapling, ztrafilatura, zytdlp, zcolly, zkatana)
+    CrawlerDepth: Integer;       // 1 or 2 crawl levels
+    CrawlerMaxPages: Integer;    // max pages per crawler
+    CrawlerTimeoutSec: Integer;  // per-crawler timeout
+    CrawlerDownloadProbe: Boolean; // verify direct download links (HTTP probe)
+    CrawlerRoot: string;         // optional crawler suite directory (empty = auto-detect)
+    CrawlerPython: string;       // optional python executable (empty = runtime/auto)
     Filter: TFilterRules;
   end;
 
@@ -95,6 +103,7 @@ const
   DEFAULT_ENGINES_CSV = 'bing,so360,quark,baidu,github,arxiv,hackernews,stackoverflow,limetorrents,magnet_meta,baidu_image,bing_image,baidu_shitu';
   DEFAULT_DEEPSEEK_URL = 'https://api.deepseek.com/v1';
   DEFAULT_WIKI_URL = 'http://127.0.0.1:8790';
+  DEFAULT_CRAWLERS_CSV = 'zcrawl,zscrapling,ztrafilatura,zytdlp,zcolly,zkatana';
   DEFAULT_DEEPSEEK_MODEL = 'deepseek-chat';
 
 function DefaultConfig: TSearchConfig;
@@ -164,6 +173,14 @@ begin
   Result.WikiEnabled := True;
   Result.WikiUrl := Trim(GetEnvironmentVariable('ZWIKI_URL'));
   if Result.WikiUrl = '' then Result.WikiUrl := DEFAULT_WIKI_URL;
+  Result.CrawlerEnabled := True;
+  Result.Crawlers := SplitComma(DEFAULT_CRAWLERS_CSV);
+  Result.CrawlerDepth := 2;
+  Result.CrawlerMaxPages := 6;
+  Result.CrawlerTimeoutSec := 20;
+  Result.CrawlerDownloadProbe := True;
+  Result.CrawlerRoot := '';
+  Result.CrawlerPython := '';
   Result.Filter.IncludeWords := nil;
   Result.Filter.ExcludeWords := SplitWords('广告 推广 优惠券 领红包');
   Result.Filter.MinScore := 0.15;
@@ -448,6 +465,17 @@ begin
       Result.UseAgent := JGetBool(Root, 'agent_mode', True);
       Result.WikiEnabled := JGetBool(Root, 'wiki_enabled', True);
       Result.WikiUrl := JGetStr(Root, 'wiki_url', Result.WikiUrl);
+      Result.CrawlerEnabled := JGetBool(Root, 'crawler_enabled', True);
+      if Root.Find('crawlers') is TJSONArray then
+        Result.Crawlers := JGetArrayStrs(Root, 'crawlers')
+      else
+        Result.Crawlers := SplitComma(DEFAULT_CRAWLERS_CSV);
+      Result.CrawlerDepth := JGetInt(Root, 'crawler_depth', Result.CrawlerDepth);
+      Result.CrawlerMaxPages := JGetInt(Root, 'crawler_max_pages', Result.CrawlerMaxPages);
+      Result.CrawlerTimeoutSec := JGetInt(Root, 'crawler_timeout_sec', Result.CrawlerTimeoutSec);
+      Result.CrawlerDownloadProbe := JGetBool(Root, 'crawler_download_probe', True);
+      Result.CrawlerRoot := JGetStr(Root, 'crawler_root', '');
+      Result.CrawlerPython := JGetStr(Root, 'crawler_python', '');
       if Root.Find('filter') is TJSONObject then
       begin
         F := TJSONObject(Root.Find('filter'));
@@ -473,6 +501,12 @@ begin
   if Length(Result.Engines) = 0 then
     Result.Engines := SplitComma(DEFAULT_ENGINES_CSV);
   if Trim(Result.WikiUrl) = '' then Result.WikiUrl := DEFAULT_WIKI_URL;
+  if Result.CrawlerDepth < 1 then Result.CrawlerDepth := 1;
+  if Result.CrawlerDepth > 2 then Result.CrawlerDepth := 2;
+  if Result.CrawlerMaxPages < 2 then Result.CrawlerMaxPages := 2;
+  if Result.CrawlerMaxPages > 30 then Result.CrawlerMaxPages := 30;
+  if Result.CrawlerTimeoutSec < 5 then Result.CrawlerTimeoutSec := 5;
+  if Result.CrawlerTimeoutSec > 90 then Result.CrawlerTimeoutSec := 90;
 end;
 
 function JsonStrArray(const A: TStringArray): string;
@@ -520,6 +554,14 @@ begin
     L.Add('  "agent_mode": ' + LowerCase(BoolToStr(Cfg.UseAgent, 'true', 'false')) + ',');
     L.Add('  "wiki_enabled": ' + LowerCase(BoolToStr(Cfg.WikiEnabled, 'true', 'false')) + ',');
     L.Add('  "wiki_url": "' + JsonEscape(Cfg.WikiUrl) + '",');
+    L.Add('  "crawler_enabled": ' + LowerCase(BoolToStr(Cfg.CrawlerEnabled, 'true', 'false')) + ',');
+    L.Add('  "crawlers": ' + JsonStrArray(Cfg.Crawlers) + ',');
+    L.Add('  "crawler_depth": ' + IntToStr(Cfg.CrawlerDepth) + ',');
+    L.Add('  "crawler_max_pages": ' + IntToStr(Cfg.CrawlerMaxPages) + ',');
+    L.Add('  "crawler_timeout_sec": ' + IntToStr(Cfg.CrawlerTimeoutSec) + ',');
+    L.Add('  "crawler_download_probe": ' + LowerCase(BoolToStr(Cfg.CrawlerDownloadProbe, 'true', 'false')) + ',');
+    L.Add('  "crawler_root": "' + JsonEscape(Cfg.CrawlerRoot) + '",');
+    L.Add('  "crawler_python": "' + JsonEscape(Cfg.CrawlerPython) + '",');
     L.Add('  "filter": {');
     L.Add('    "include_words": ' + JsonStrArray(Cfg.Filter.IncludeWords) + ',');
     L.Add('    "exclude_words": ' + JsonStrArray(Cfg.Filter.ExcludeWords) + ',');
