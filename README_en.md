@@ -159,6 +159,28 @@ Core search pipeline records (Python `core/` CLI and earlier release records):
 
 ![Cited AI answer](docs/images/search-ai-answer.jpg)
 
+## Z-Series Tool System and Repository Links
+
+- Base of the tool system: Z-AgentHub (including the Z-AgentHub RAG information support subsystem).
+- Tools that depend on Z-AgentHub: Z-AgentHub RAG, Z-AgentChat, ZSearch Studio, zWiki-LF.
+- Layering: Z-AgentChat is the top-level application; below it sits ZSearch Studio in the middle; the base is Z-AgentHub (with RAG).
+- Retrieval chain: when Z-AgentChat triggers a search, it forwards the request to ZSearch Studio; ZSearch Studio decides by environment whether to search zWiki-LF, and forwards the query to Z-AgentHub RAG at the same time.
+- This repository: This repository is the middle-layer search tool of the Z-series tool system; called by Z-AgentChat, it searches zWiki-LF automatically by environment and also forwards the query to Z-AgentHub RAG; it depends on the Z-AgentHub base.
+
+### Other Z-series tool repositories
+
+- Z-Studio Desktop: https://github.com/PassByYou888/Z-Studio
+- Z-AgentHub (with RAG): https://github.com/PassByYou888/Z-AgentHub
+- Z-AgentChat: https://github.com/PassByYou888/Z-AgentChat
+- Z-MediaStudio: https://github.com/PassByYou888/Z-MediaStudio
+- Z.ImLang Studio: https://github.com/PassByYou888/Z-ImLang
+- zCaption Studio (zCaption-LF): https://github.com/PassByYou888/zCaption-LF
+- zWiki-LF: https://github.com/PassByYou888/zWiki-LF
+- zFileTunnel-LF: https://github.com/PassByYou888/zFileTunnel-LF
+- Z-Snap: https://github.com/PassByYou888/Z-Snap
+- zSDCPP-LF (zSDStudio): https://github.com/PassByYou888/zSDCPP-LF
+- zShell (remote execution studio): https://github.com/PassByYou888/zShell
+
 ## License
 
 MIT License, see [LICENSE](LICENSE). The bundled Z-AgentHub snapshot is MIT licensed; llama.cpp is MIT licensed; Qwen3 models follow their respective open-source licenses.

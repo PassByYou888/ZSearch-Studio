@@ -168,6 +168,28 @@ AI 找图实跑：本地视觉模型拆解马克杯照片，自动搜索网页/�
 
 ![带引用 AI 回答](docs/images/search-ai-answer.jpg)
 
+## Z 系工具体系与仓库互链
+
+- 工具体系底座：Z-AgentHub（含 Z-AgentHub RAG 信息支持子系统）。
+- 依赖 Z-AgentHub 的工具：Z-AgentHub RAG、Z-AgentChat、ZSearch Studio、zWiki-LF。
+- 层级关系：Z-AgentChat 是最高层应用；其下为中间层 ZSearch Studio；底座为 Z-AgentHub（含 RAG）。
+- 检索链路：Z-AgentChat 触发搜索时，把搜索请求转给 ZSearch Studio；ZSearch Studio 按当前环境决定是否检索 zWiki-LF，并同时把查询转给 Z-AgentHub RAG。
+- 本仓库定位：本仓库是 Z 系工具体系的中间层搜索工具；被 Z-AgentChat 调用，按当前环境自动检索 zWiki-LF，并同时把查询转给 Z-AgentHub RAG；依赖底座 Z-AgentHub。
+
+### 其他 Z 系工具仓库
+
+- Z-Studio Desktop：https://github.com/PassByYou888/Z-Studio
+- Z-AgentHub（含 RAG）：https://github.com/PassByYou888/Z-AgentHub
+- Z-AgentChat：https://github.com/PassByYou888/Z-AgentChat
+- Z-MediaStudio：https://github.com/PassByYou888/Z-MediaStudio
+- Z.ImLang Studio：https://github.com/PassByYou888/Z-ImLang
+- zCaption Studio（zCaption-LF）：https://github.com/PassByYou888/zCaption-LF
+- zWiki-LF：https://github.com/PassByYou888/zWiki-LF
+- zFileTunnel-LF：https://github.com/PassByYou888/zFileTunnel-LF
+- Z-Snap：https://github.com/PassByYou888/Z-Snap
+- zSDCPP-LF（zSDStudio）：https://github.com/PassByYou888/zSDCPP-LF
+- zShell（远程执行工作室）：https://github.com/PassByYou888/zShell
+
 ## 许可证
 
 MIT License，详见 [LICENSE](LICENSE)。内置的 Z-AgentHub 运行时快照同样采用 MIT 许可证；llama.cpp 采用 MIT 许可证；Qwen3 模型遵循其各自开源许可证。
