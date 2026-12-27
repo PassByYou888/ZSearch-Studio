@@ -40,7 +40,7 @@
 
 ![主界面](images/zsearch-agent-answer.jpg)
 
-- **左侧栏**：「新搜索」「最近搜索」「Agent 来源池 · 14 个自研」（全选/清空/单独勾选来源）与「搜索流程」说明。
+- **左侧栏**：「新搜索」「最近搜索」「Agent 来源池 · 14 个自研」（全选/清空/单独勾选来源）、「Z 系爬虫 · 增强抓取」（启用总开关 + 六个爬虫勾选 + 「爬虫条件（深度/页数/探测）」按钮）与简短说明。
 - **顶部输入条**：输入需求，点「搜索」或按 Enter；右侧有「Agent 搜索」「AI 找图」「停止」。
 - **搜索选项行**：类型、站点、计算源、Agent 自动规划；支持指定域名深搜与切换模型来源。
 - **过滤条**：包含词、排除词、广告过滤、最低分、抓页数、AI 二次判定、反馈学习、形态筛选与「重新过滤」。
@@ -88,6 +88,15 @@
 
 保存后写入程序同目录 `zsearch.config.json`。
 
+### 7.1 Z 系爬虫增强抓取
+
+主界面左侧栏「Z 系爬虫 · 增强抓取」可随时开关和选择参与抓取的爬虫：
+
+1. 勾选「启用爬虫（按搜索目的自动调度）」（总开关）；下方勾选要允许的爬虫：zCrawl（Scrapy 深度抓取）、zScrapling（页面抓取/反爬）、zTrafilatura（正文抽取）、zYtDlp（视频站解析与搜索）、zColly（站内多页抓取）、zKatana（链接/端点发现）。
+2. 点「爬虫条件（深度/页数/探测）」打开条件对话框：可设爬取深度（1–2 级）、最大页数（2–30）、每爬虫超时（5–90 秒）、是否校验可下载性（直链 HTTP 探测、磁力直接标记可下载）、爬虫目录与 Python 解释器；点「探测爬虫环境」可查看六个爬虫是否可用及版本，点「保存」写入配置并回到主界面。
+3. 正常搜索即可：搜索召回后会自动从高分结果页出发，按搜索目的（搜电影找片源/磁力、找文档抽正文、找图提图片链接、找软件/文件找下载等）选择已勾选的爬虫抓取一级页面，并对候选链接做二级追搜；找到的磁力与可下载直链会标注「✔ 可下载：…」或「磁力链接（可直接交给下载器）」并合并到结果里。外部调用方（如 Z-AgentChat 通过 CLI 调用）无需任何改动，只看到增强后的搜索结果。
+4. 关闭总开关后完全不启动爬虫；某个爬虫缺失或失败只在运行日志中记录并跳过，不阻塞搜索。爬虫目录与 Python 默认自动探测，也可在对话框中手动填写。
+
 ## 8. 常见问题
 
 - **首次启动一直在下载模型**：确认网络可用；模型支持断点续传；只想立即使用可在启动向导选「纯规则模式」，或用环境变量 `ZSEARCH_MODEL_PATH` / `ZSEARCH_VISION_MODEL_PATH` / `ZSEARCH_VISION_MMPROJ_PATH` 复用已有模型。
@@ -103,6 +112,8 @@
 zsearch.exe --selftest
 zsearch.exe --smoke
 zsearch.exe --cli --query="开源 AI 搜索工具" --provider=local --out=result.json
+zsearch.exe --cli --query="流浪地球 1080P 下载" --intent=movie --crawler --crawlers=zcrawl,zcolly --crawler-depth=2 --crawler-pages=6 --out=result.json
+zsearch.exe --cli --query="开源 AI 搜索工具" --no-crawler --out=result.json
 zsearch.exe --auto-image=photo.jpg --shot=find.bmp --tab=detail
 
 # 开发者：先生成图标资源，再编译与打包

@@ -16,7 +16,8 @@
 
 ## Modules
 
-- Desktop app: `src/zsearch.lpr`, `src/zsearch.agent.pas`, `src/zsearch.main.pas`, `src/zsearch.settingsform.pas`, `src/zsearch.pipeline.pas`, `src/zsearch.engines.pas`, `src/zsearch.filter.pas`, `src/zsearch.llm.pas`, `src/zsearch.http.pas`, `src/zsearch.text.pas`, `src/zsearch.types.pas`, `src/zsearch.theme.pas`, `src/zsearch.ui.pas`, `src/zsearch.image.pas`
+- Desktop app: `src/zsearch.lpr`, `src/zsearch.agent.pas`, `src/zsearch.main.pas`, `src/zsearch.settingsform.pas`, `src/zsearch.pipeline.pas`, `src/zsearch.engines.pas`, `src/zsearch.filter.pas`, `src/zsearch.llm.pas`, `src/zsearch.http.pas`, `src/zsearch.text.pas`, `src/zsearch.types.pas`, `src/zsearch.theme.pas`, `src/zsearch.ui.pas`, `src/zsearch.image.pas`, `src/zsearch.crawlers.pas`, `src/zsearch.crawlerform.pas/.lfm`
+- Z-series crawler bridge: `core/zcrawler_bridge.py` (stdlib only; orchestrates zCrawl-LF, zScrapling-LF, zTrafilatura-LF, zYtDlp-LF, zColly-LF, zKatana-LF as child processes)
 - Launcher: `launcher/zsearch.launcher.lpr`, `launcher/zsearch.launcherform.pas`
 - Search core: `core/hub_search.py`; plugins in `core/search_plugins/` (`__init__.py`, `web_engines.py`, `api_sources.py`, `magnet.py`); CLI `core/search_cli.py`
 - Bootstrap: `runtime/bootstrap.py`
@@ -30,6 +31,7 @@
 - AI image search: local vision model decomposes an uploaded image into summary/subject/scene/OCR/style/keywords/queries; auto-selects image engines; searches web + image + Baidu Shitu in parallel; caches thumbnails and previews them in the result detail pane; cited answer
 - Deep search loop: intent classification, rule/AI query variants, parallel recall with per-engine failure skipping, URL dedupe and RRF, fetching, text extraction, chunking, BM25 and optional embedding rerank, cited answer, useful/irrelevant feedback learning
 - Output kinds: info, document, file, movie, video, software, plus image results; site-scoped deep search; magnet extraction; report export
+- Z-series crawler augmentation: sidebar master switch + six crawler checkboxes + conditions dialog (depth 1-2, max pages 2-30, timeout 5-90s, download probe, crawler root, Python path, environment probe); automatic crawler selection by intent/result types; level-1/level-2 crawl; magnet and direct-download extraction with HTTP verification; config keys `crawler_enabled`, `crawlers`, `crawler_depth`, `crawler_max_pages`, `crawler_timeout_sec`, `crawler_download_probe`, `crawler_root`, `crawler_python`; CLI flags `--crawler`/`--no-crawler`, `--crawlers=`, `--crawler-depth=`, `--crawler-pages=`, `--crawler-timeout=`, `--download-probe`/`--no-download-probe`, `--crawler-root=`, `--crawler-python=`
 - Agent auto search 1.2: local/DeepSeek model plans intent, result types, per-step engines and query variants; deterministic rule fallback; coverage review triggers supplementary retrieval; original request always kept as first query; Agent decisions shown in log and answer header
 - Result types 1.2: document/file/text/url/list/image/video/magnet/code/paper/web classification, type badges, viewing hints, toolbar type filter, type-aware cited answer
 - Redesigned UI 1.3: Ember & Slate ember-orange light/dark palette shared with Z-AgentChat; 1.2 used the Z-Studio 2.12 semantic palette, sidebar + card layout, Agent switch, type filter, copy-answer button, 1360x900 main window, 860x840 four-card settings window, light/dark themes

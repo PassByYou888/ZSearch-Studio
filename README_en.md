@@ -1,7 +1,7 @@
 # ZSearch Studio 1.4.0
 > Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI with Ember & Slate themes, a first-run wizard that lets you pick and auto-download a local model profile, 14 self-built search plugins, an Agent that autonomously plans sources and queries, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
+**A standalone Windows desktop AI deep-search tool: native Lazarus/FPC UI with Ember & Slate themes, a first-run wizard that lets you pick and auto-download a local model profile, 14 self-built search plugins, bundled zWiki-LF integration, all six Z-series crawlers for augmented crawling, an Agent that autonomously plans sources and queries, search-while-crawling, a feedback filter, local text + vision models auto-deployed through a bundled Z-AgentHub runtime, and AI image search / reverse image lookup. MIT licensed.**
 
 ## What this repository is for
 
@@ -95,6 +95,14 @@ The desktop executable also accepts headless flags: `--cli --query="..." --provi
 - Result shapes (1.2): document, file, plain text, URL, list, image, video, magnet, code, paper, web page; a toolbar "形态" filter narrows by type, card and detail show a content-type badge and viewing hint. Image mode keeps image items and selects the first image item with a cached thumbnail; the detail pane shows preview, direct image URL and source.
 - Agent decisions are fully visible: log and answer header record intent, scheduled sources, query steps and purposes, fetched pages, expected/actual result shapes. If the model is unavailable the planner falls back to deterministic rules while keeping the original request as the first query. Uncheck "Agent 自动规划" to return to manual type/source/variant control.
 - `core/` keeps 11 text plugins for CLI and reuse; the 1.2 desktop 14-plugin set, Agent search and AI image search live in `src/`.
+
+## Z-Series crawler augmentation
+
+- **All six Z-series crawlers are integrated**: `zCrawl-LF` (Scrapy deep crawl), `zScrapling-LF` (page fetch / anti-bot), `zTrafilatura-LF` (main-text extraction), `zYtDlp-LF` (video-site lookup/search), `zColly-LF` (same-domain multi-page crawl) and `zKatana-LF` (link/endpoint discovery). `core/zcrawler_bridge.py` (Python standard library only) orchestrates them as child processes.
+- **Automatic selection by search goal**: after search recall and body fetching, the pipeline infers the target (movie/file/software/document/image/info) from intent and result types and dispatches the suitable crawlers from top-ranked HTTP seeds concurrently. Candidate links from level-1 pages feed a level-2 follow-up (e.g. movie search → detail page → extract magnets and direct links → HTTP HEAD/Range probe confirms downloadable, magnets marked downloadable). Items are labelled `爬虫[Name] 第N级 · ...` and merged into ranking/filtering; external callers (Z-AgentChat / CLI) stay unaware and just receive enhanced results.
+- **Switches and conditions**: the sidebar card "Z 系爬虫 · 增强抓取" has the master switch ("启用爬虫（按搜索目的自动调度）") and six crawler checkboxes; the "爬虫条件" dialog configures depth (1–2), max pages (2–30), per-crawler timeout (5–90 s), download verification, crawler suite root and Python interpreter, plus a one-click "探测爬虫环境" probe. Persisted in `zsearch.config.json` as `crawler_enabled`, `crawlers`, `crawler_depth`, `crawler_max_pages`, `crawler_timeout_sec`, `crawler_download_probe`, `crawler_root`, `crawler_python`.
+- **Auto discovery**: crawler root resolves via `crawler_root` → `ZSEARCH_CRAWLER_ROOT` / `Z_CRAWLER_ROOT` → `crawlers\` next to the exe → common development drive roots auto-detected (containing the crawler repositories); Python resolves via `crawler_python` → `ZSEARCH_CRAWLER_PYTHON` → `runtime\python\python.exe` → `PATH`. A missing or failing crawler is logged and skipped, never blocking the search.
+- **CLI**: `zsearch.exe --cli ...` accepts `--crawler` / `--no-crawler`, `--crawlers=zcrawl,zcolly`, `--crawler-depth=1|2`, `--crawler-pages=N`, `--crawler-timeout=sec`, `--download-probe` / `--no-download-probe`, `--crawler-root=dir`, `--crawler-python=path`; JSON output adds `crawler_enabled`, `crawlers_cfg`, `crawler_depth`, `crawler_max_pages`, `crawler_timeout_sec`, `crawler_download_probe` and per-crawler `engines` stats (`Z 系爬虫 · zColly：✓ N 条 · Xms` in the log).
 
 ## Runtime & installation notes
 

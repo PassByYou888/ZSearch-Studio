@@ -1,7 +1,7 @@
 # ZSearch Studio 1.5.0
 > 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + Ember & Slate 双主题 + 首次启动自选本地模型配置并自动下载 + 14 个自研搜索插件 + 默认接入本机 zWiki-LF 知识库 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图 + 与 Z-AgentChat 双向对话联动，MIT 许可证。**
+**一个独立的 Windows 桌面 AI 深度搜索工具：Lazarus + FPC 原生界面 + Ember & Slate 双主题 + 首次启动自选本地模型配置并自动下载 + 14 个自研搜索插件 + 默认接入本机 zWiki-LF 知识库 + 集成 Z 系六大爬虫增强抓取 + Agent 自动选源改写 + 边搜边爬 + 反馈过滤器 + 本地文本/视觉大模型（经内置 Z-AgentHub 运行环境自动部署）+ AI 找图/以图搜图 + 与 Z-AgentChat 双向对话联动，MIT 许可证。**
 
 ![ZSearch Studio 主视觉](assets/branding/zsearch-studio-hero-1600x900.png)
 
@@ -49,7 +49,7 @@
 ```text
 src/                  Lazarus/FPC 桌面主程序（.lfm + .pas 成对；含图像分析与自绘控件单元）
 launcher/             Lazarus/FPC 启动器：Ember & Slate 首启模型选择、下载进度、拉起主程序
-core/                 Python 标准库搜索内核、11 个文本插件与命令行（search_cli.py）
+core/                 Python 标准库搜索内核、11 个文本插件与命令行（search_cli.py）；zcrawler_bridge.py 为 Z 系六爬虫编排桥
 runtime/bootstrap.py  本地环境引导器：部署 Z-AgentHub、按 profile 下载模型、启动推理、写配置
 vendor/z-agenthub/    内置 Z-AgentHub 运行时快照（已移除搜索子系统）
 installer/            Inno Setup 7 安装脚本（ZSearchStudio.iss）与图标资源
@@ -104,6 +104,14 @@ python core\search_cli.py --config core\zsearch.config.example.json site https:/
 - 结果形态（1.2）：文档、文件、纯文本、URL、列表、图片、视频、磁力、代码、论文、网页；过滤条「形态」可按类型筛选，卡片与详情带「内容类型 / 查看建议」；图片模式会保留图片结果并优先选中带缩略图的条目，详情页显示图片预览、直链与来源。
 - Agent 决策完全可解释：日志与回答头部会记录意图、调度来源、检索式与目的、抓取页数、期望/实际结果形态；模型不可用时自动回退规则规划，仍保证原始需求作为首条检索式。取消勾选「Agent 自动规划」即可回到手动选择类型、来源与改写变体的模式。
 - `core/` 中的 Python 内核保留 11 个文本搜索插件供命令行与二次开发使用；桌面端 1.2 的 14 插件、Agent 搜索与 AI 找图能力以 `src/` 为准。
+
+## Z 系爬虫增强抓取
+
+- **集成 Z 系全部 6 个爬虫**：`zCrawl-LF`（Scrapy 深度抓取）、`zScrapling-LF`（页面抓取/反爬）、`zTrafilatura-LF`（正文抽取）、`zYtDlp-LF`（视频站解析与搜索）、`zColly-LF`（站内多页抓取）、`zKatana-LF`（链接/端点发现）；由 `core/zcrawler_bridge.py`（纯 Python 标准库）统一调度，以子进程方式调用，不影响主程序启动。
+- **按搜索目的自动选爬虫**：搜索召回与正文抓取之后，流水线按查询意图与结果形态自动判定目标（影视/文件/软件/文档/图片/信息），从高分 http 种子出发并发调度对应爬虫；一级页面提取的候选链接再自动进入二级追搜（如搜电影 → 追到详情页 → 抓出磁力与直链 → HTTP HEAD/Range 探测确认可下载，磁力直接标记可下载）。结果以 `爬虫[名称] 第N级 · ...` 标注并合并进现有排序与过滤；外部调用方（Z-AgentChat / CLI）无需感知爬虫细节，只拿到增强后的结果。
+- **开关与条件**：主界面侧栏「Z 系爬虫 · 增强抓取」提供总开关（`启用爬虫（按搜索目的自动调度）`）与六爬虫勾选；「爬虫条件」对话框配置爬取深度（1–2 级）、最大页数（2–30）、每爬虫超时（5–90 秒）、是否校验可下载性、爬虫目录与 Python 解释器，并可一键「探测爬虫环境」查看六个爬虫的可用性与版本。条件保存在 `zsearch.config.json`：`crawler_enabled`、`crawlers`、`crawler_depth`、`crawler_max_pages`、`crawler_timeout_sec`、`crawler_download_probe`、`crawler_root`、`crawler_python`。
+- **目录与环境自动探测**：爬虫目录按 `crawler_root` → 环境变量 `ZSEARCH_CRAWLER_ROOT` / `Z_CRAWLER_ROOT` → 程序目录 `crawlers\` → 常见开发盘根目录自动定位（向上探测包含各爬虫仓库的位置）；Python 按 `crawler_python` → `ZSEARCH_CRAWLER_PYTHON` → `runtime\python\python.exe` → `PATH` 自动定位。某个爬虫未安装或失败只记录日志并跳过，不会阻塞搜索。
+- **CLI 参数**：`zsearch.exe --cli ...` 支持 `--crawler` / `--no-crawler`、`--crawlers=zcrawl,zcolly`、`--crawler-depth=1|2`、`--crawler-pages=N`、`--crawler-timeout=秒`、`--download-probe` / `--no-download-probe`、`--crawler-root=目录`、`--crawler-python=路径`；输出 JSON 增加 `crawler_enabled`、`crawlers_cfg`、`crawler_depth`、`crawler_max_pages`、`crawler_timeout_sec`、`crawler_download_probe` 与各爬虫的 `engines` 统计条目（日志中为 `Z 系爬虫 · zColly：✓ N 条 · Xms`）。
 
 ## 安装与运行环境
 
